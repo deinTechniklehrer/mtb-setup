@@ -20,6 +20,9 @@ function norm(b) {
 let S = { bikes: samples(), ui: { ...ui0 }, dirty: [], gone: [] };
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bikes)) { const l = j.bikes.filter(ok).map(norm); S = { bikes: l.length ? l : samples(), ui: { ...ui0, ...j.ui }, dirty: j.dirty || [], gone: j.gone || [] }; } } catch (e) {}
 if (!['set', 'heu', 'tst', 'wir', 'tei', 'log'].includes(S.ui.tab)) S.ui.tab = 'set';
+if (!S.ui.ord) { S.bikes = [...S.bikes.filter(b => !b.sample), ...S.bikes.filter(b => b.sample)]; S.ui.ord = 1; } // eigene Räder vor die Beispiele
+S.ui.sel = (S.bikes.find(b => b.tests.some(t => !t.end)) || S.bikes[0]).id; // Start immer mit dem obersten Rad, außer ein Test läuft noch
+const addBike = b => { const i = S.bikes.findIndex(x => x.sample); S.bikes.splice(i < 0 ? S.bikes.length : i, 0, b); };
 const bike = () => S.bikes.find(b => b.id === S.ui.sel) || S.bikes[0];
 const local = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -56,7 +59,7 @@ sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.'
 
 // ---------- Rückgängig ----------
 const hist = {}; let hold = null, late = false;
-const busyUI = () => hold || $('dlg').open || $('pd').open || $('hi').open || document.activeElement?.matches('input');
+const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input');
 const mark = () => { const b = bike(), h = hist[b.id] = hist[b.id] || [], j = JSON.stringify(b); if (h[h.length - 1] !== j) h.push(j); if (h.length > 60) h.shift(); };
 let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mt); mt = setTimeout(() => $('msg').classList.remove('on'), 2200); };
 
@@ -219,7 +222,7 @@ function tabs() {
   $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
 }
 function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') { const q = S.ui.sub === 'geo'; $('subs').innerHTML = [['teile', 'Anbauteile', 'tool'], ['geo', 'Geo-Daten', 'ruler']].map(([v, n, i]) => `<button type="button" data-sub="${v}" class="${q === (v === 'geo') ? 'on' : ''}" aria-pressed="${q === (v === 'geo')}">${ICON(i)}${n}</button>`).join(''); $('plist').hidden = q; $('padd').hidden = q; $('glist').hidden = !q; q ? geoView() : stock(); } if (typeof testView === 'function') testView(); }
-function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen …</option>'; $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
+function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen …</option><option value="*">Räder ordnen und löschen …</option>'; $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
 let raf = 0; const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; light(); }); };
 function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs').parentNode.getBoundingClientRect().top; if (y < 0) scrollTo({ top: scrollY + y }); }
 
@@ -256,7 +259,7 @@ async function take(fl) {
     if (!l.length) { bad.push(f.name); continue; } good++;
     for (const b of l) {
       let i = S.bikes.findIndex(x => ids(x).some(q => ids(b).includes(q))); if (i < 0) i = S.bikes.findIndex(x => !x.sample && x.type === b.type && low(x.name) === low(b.name));
-      if (i < 0) { S.bikes.push(b); neu++; ein += b.saves.length; i = S.bikes.length - 1; }
+      if (i < 0) { addBike(b); neu++; ein += b.saves.length; i = S.bikes.indexOf(b); }
       else { const a = S.bikes[i], o = merge(a, b); if (same(a, o)) continue; if (!first[a.id]) { first[a.id] = 1; if (!a.sample) (hist[a.id] = hist[a.id] || []).push(JSON.stringify(a)); } ein += o.saves.length - a.saves.length; S.bikes[i] = o; akt.add(a.id); }
       const id = S.bikes[i].id; S.gone = S.gone.filter(x => x !== id); if (!S.dirty.includes(id)) S.dirty.push(id); S.ui.sel = id;
     }
@@ -297,21 +300,23 @@ function stock() {
 const GF = [['reach', 'Reach'], ['stack', 'Stack'], ['lw', 'Lenkwinkel', '°'], ['sw', 'Sitzwinkel, effektiv', '°'], ['ott', 'Oberrohr, waagerecht'], ['rs', 'Radstand'], ['ks', 'Kettenstrebe'], ['fc', 'Tretlager bis Vorderachse'], ['bbh', 'Tretlagerhöhe'], ['bbd', 'Tretlagerabsenkung'], ['sr', 'Steuerrohr'], ['sitz', 'Sitzrohr'], ['so', 'Überstandshöhe'], ['gl', 'Gabel-Einbaulänge'], ['go', 'Gabel-Offset']].map(x => [x[0], x[1], x[2] || 'mm']);
 const GS = [['bb', 'Tretlager', '', 'BSA, PressFit'], ['bbw', 'Tretlagerbreite', 'mm', '73'], ['hso', 'Steuersatz oben', '', 'ZS49'], ['hsu', 'Steuersatz unten', '', 'ZS56'], ['ah', 'Nabe hinten', 'mm', '148 × 12'], ['av', 'Nabe vorn', 'mm', '110 × 20'], ['dm', 'Dämpfermaß', 'mm', '250 × 75'], ['db', 'Dämpferbuchsen', 'mm', '30 × 8'], ['sp', 'Sattelstütze', 'mm', '31,6'], ['sk', 'Sattelklemme', 'mm', '34,9'], ['lr', 'Laufräder, vorn / hinten', 'Zoll', '29 / 27,5'], ['bm', 'Bremsaufnahme hinten', '', 'PM 200'], ['bx', 'Scheibe hinten, max.', 'mm', '220'], ['rv', 'Reifen hinten, max.', 'mm', '64'], ['kl', 'Kettenlinie', 'mm', '55'], ['fw', 'Federweg hinten', 'mm', '']];
 const NUM = new Set(GF.map(x => x[0])), gnum = v => typeof v === 'number' ? num(v, v % 1 ? 1 : 0).replace(/\./g, '') : String(v ?? '');
-const gtpl = (g, k) => { const M = GEO[g.m]; if (!M) return null; const v = NUM.has(k) ? M.sizes[g.s]?.[k] : M.std[k]; return Array.isArray(v) ? v[g.v] ?? null : v ?? null; };
+const gtpl = (g, k) => { const M = GEO[g.m]; if (!M) return null; let v = NUM.has(k) ? M.sizes[g.s]?.[k] : M.std[k]; if (Array.isArray(v)) v = v[g.v]; return v == null ? null : k === 'ks' && M.ka ? v + (g.k || 0) : v; };
+const gnew = (g, k, x) => { let n = 0; for (const q of NUM) if (g.val[q] != null) { delete g.val[q]; n++; } g[k] = x; return n; }, gsgn = v => v ? (v > 0 ? '+' : '−') + gnum(Math.abs(v)) : '', gnv = s => { const x = parseFloat(String(s).replace(/[−–]/g, '-').replace(',', '.')); return Number.isFinite(x) ? x : null; };
 function geoView() {
   const b = bike(), g = b.geo, M = GEO[g.m], grp = Object.entries(E.TYPES).sort((x, y) => (y[0] === b.type) - (x[0] === b.type)).map(([t, T]) => { const l = Object.entries(GEO).filter(([, x]) => x.t === t); return l.length ? `<optgroup label="${T.n}">${l.map(([k, x]) => `<option value="${k}" ${k === g.m ? 'selected' : ''}>${esc(x.n)}, ${esc(x.y)}</option>`).join('')}</optgroup>` : ''; }).join('');
-  const own = k => g.val[k] != null, rz = new Set(['reach', 'ott', 'rs', 'fc']), fld = ([k, n, u, ph]) => { const t = gtpl(g, k), v = own(k) ? g.val[k] : t, c = own(k) && t != null, x = g.rs && rz.has(k) && typeof v === 'number';
-    return `<div class="gf ${own(k) ? 'own' : ''}"><label for="g-${k}">${n}${u ? `<small>${u}</small>` : ''}</label><input class="f" id="g-${k}" data-gk="${k}" value="${esc(gnum(v))}" placeholder="${ph ? esc(ph) : '–'}" ${NUM.has(k) ? 'inputmode="decimal" maxlength="7"' : 'maxlength="30"'} autocomplete="off">${x ? `<p class="s">mit Steuersatz <b>${gnum(v + g.rs)}</b></p>` : ''}${c ? `<p class="s">${M.q === 'h' ? 'Hersteller' : 'Liste'}: ${esc(gnum(t))} <button type="button" data-gr="${k}" aria-label="${n} zurücksetzen">zurück</button></p>` : ''}</div>`; };
-  $('glist').innerHTML = `<div class="sv"><label><b>Rahmen</b><select class="f" id="gm"><option value="">Nicht dabei, ich trage selbst ein</option>${grp}</select></label>${M ? `<fieldset><legend>Größe</legend><div class="row">${seg(Object.keys(M.sizes).map(s => [s, s]), s => s === g.s, 'data-gs')}</div></fieldset>${M.pos ? `<fieldset><legend>Einstellung am Rahmen</legend><div class="row">${seg(M.pos.map((p, i) => [i, p]), i => i === g.v, 'data-gv')}</div></fieldset>` : ''}` : ''}<label style="display:block;margin-top:12px"><b>Reach-Steuersatz, mm</b><input class="f" id="grs" inputmode="text" maxlength="5" value="${g.rs ? (g.rs > 0 ? '+' : '−') + gnum(Math.abs(g.rs)) : ''}" placeholder="zum Beispiel +7" autocomplete="off"></label><p class="s" style="margin-top:6px">Plus macht das Rad länger. Die App rechnet ihn auf Reach, Oberrohr und Radstand. Kleine Änderungen an Stack und Winkel rechnet sie nicht.</p></div>
+  const own = k => g.val[k] != null, rz = new Set(['reach', 'ott', 'rs', 'fc']), fld = ([k, n, u, ph]) => { const t = gtpl(g, k), v = own(k) ? g.val[k] : t, c = own(k) && t != null, ad = (rz.has(k) ? g.rs : 0) + (k === 'rs' && M?.ka && !own(k) ? g.k || 0 : 0), x = ad && typeof v === 'number';
+    return `<div class="gf ${own(k) ? 'own' : ''}"><label for="g-${k}">${n}${u ? `<small>${u}</small>` : ''}</label><input class="f" id="g-${k}" data-gk="${k}" value="${esc(gnum(v))}" placeholder="${ph ? esc(ph) : '–'}" ${NUM.has(k) ? 'inputmode="decimal" maxlength="7"' : 'maxlength="30"'} autocomplete="off">${x ? `<p class="s">eingestellt <b>${gnum(v + ad)}</b></p>` : ''}${c ? `<p class="s">${M.q === 'h' ? 'Hersteller' : 'Liste'}: ${esc(gnum(t))} <button type="button" data-gr="${k}" aria-label="${n} zurücksetzen">zurück</button></p>` : ''}</div>`; };
+  $('glist').innerHTML = `<div class="sv"><label><b>Rahmen</b><select class="f" id="gm"><option value="">Nicht dabei, ich trage selbst ein</option>${grp}</select></label>${M ? `<fieldset><legend>Größe</legend><div class="row">${seg(Object.keys(M.sizes).map(s => [s, s]), s => s === g.s, 'data-gs')}</div></fieldset>${M.pos ? `<fieldset><legend>Einstellung am Rahmen</legend><div class="row">${seg(M.pos.map((p, i) => [i, p]), i => i === g.v, 'data-gv')}</div></fieldset>` : ''}${M.ka ? `<fieldset><legend>Kettenstrebe</legend><div class="row">${seg(M.ka.map(p => [p[1], p[0]]), i => i === (g.k || 0), 'data-gka')}</div></fieldset>` : ''}` : ''}<label style="display:block;margin-top:12px"><b>Reach-Steuersatz, mm</b><input class="f" id="grs" inputmode="text" maxlength="5" value="${g.rs ? (g.rs > 0 ? '+' : '−') + gnum(Math.abs(g.rs)) : ''}" placeholder="zum Beispiel +7" autocomplete="off"></label><p class="s" style="margin-top:6px">Plus macht das Rad länger. Die App rechnet ihn auf Reach, Oberrohr und Radstand. Kleine Änderungen an Stack und Winkel rechnet sie nicht.</p></div>
 <div class="sv"><h2>${ICON('ruler')}Geometrie</h2><div class="gg">${GF.map(fld).join('')}</div></div><div class="sv"><h2>${ICON('bearing')}Standards</h2><div class="gg">${GS.map(fld).join('')}</div></div>
-<p class="s" style="margin:14px 0">${M ? `${M.q === 'h' ? 'Werte vom Hersteller' : `Werte aus der Datenbank von ${M.q === 'b' ? 'Bike Insights' : 'Vital MTB'}, nicht direkt vom Hersteller`}: <a href="${M.src}">${esc(M.n)}</a>, gelesen am 01.01.2027. ${esc(M.note || '')} ` : ''}Leere Felder sind nicht angegeben, trag sie selbst ein. Eigene Werte sind mit einem Punkt markiert. Miss vor dem Bestellen nach.</p>`;
+<p class="s" style="margin:14px 0">${M ? `${M.q === 'h' ? 'Werte vom Hersteller' : `Werte aus der Datenbank von ${M.q === 'b' ? 'Bike Insights' : 'Vital MTB'}, nicht direkt vom Hersteller`}: <a href="${M.src}">${esc(M.n)}</a>, gelesen am 01.01.2027. ${esc(M.note || '')} ${M.kq ? `Verstellung der Kettenstrebe laut <a href="${M.kq}">Testbericht</a>. ` : ''}` : ''}Leere Felder sind nicht angegeben, trag sie selbst ein. Eigene Werte sind mit einem Punkt markiert. Miss vor dem Bestellen nach.</p>`;
 }
 const gsave = f => { mark(); f(bike().geo); bike().geo.upd = Date.now(); touch(); light(); };
 $('v-tei').addEventListener('click', ev => { const t = ev.target.closest('button'), d = t?.dataset; if (!d) return;
   if (d.sub) { S.ui.sub = d.sub; local(); light(); } else if (d.gr) { gsave(g => { delete g.val[d.gr]; }); $('g-' + d.gr).focus({ preventScroll: true }); }
+  else if (d.gka) { gsave(g => { g.k = +d.gka; delete g.val.ks; }); $('v-tei').querySelector(`[data-gka="${d.gka}"]`).focus({ preventScroll: true }); }
   else if (d.gs || d.gv) { let n = 0; gsave(g => { for (const k of NUM) if (g.val[k] != null) { delete g.val[k]; n++; } if (d.gs) g.s = d.gs; else g.v = +d.gv; }); if (n) msg('Eigene Geometrie-Werte ersetzt. „Zurück“ holt sie wieder.'); $('v-tei').querySelector(d.gs ? `[data-gs="${d.gs}"]` : `[data-gv="${d.gv}"]`).focus({ preventScroll: true }); } });
 $('v-tei').addEventListener('change', ev => { const t = ev.target, k = t.dataset.gk, nv = s => { const x = parseFloat(String(s).replace(/[−–]/g, '-').replace(',', '.')); return Number.isFinite(x) ? x : null; };
-  if (t.id === 'gm') gsave(g => { const M = GEO[t.value], z = M && Object.keys(M.sizes); if (Object.keys(g.val).length) msg('Eigene Werte ersetzt. „Zurück“ holt sie wieder.'); g.m = t.value; g.val = {}; g.v = M?.dv || 0; g.s = M ? z.includes(g.s) ? g.s : z[Math.min(1, z.length - 1)] : ''; });
+  if (t.id === 'gm') gsave(g => { const M = GEO[t.value], z = M && Object.keys(M.sizes); if (Object.keys(g.val).length) msg('Eigene Werte ersetzt. „Zurück“ holt sie wieder.'); g.m = t.value; g.k = 0; g.val = {}; g.v = M?.dv || 0; g.s = M ? z.includes(g.s) ? g.s : z[Math.min(1, z.length - 1)] : ''; });
   else if (t.id === 'grs') gsave(g => { g.rs = Math.max(-20, Math.min(20, nv(t.value) || 0)); });
   else if (k) { const g0 = bike().geo, s = t.value.trim(), q = gtpl(g0, k), v = s === '' ? null : typeof q === 'number' || NUM.has(k) ? nv(s) : s; if (s && v == null) { msg('Bitte eine Zahl eintragen'); t.value = gnum(g0.val[k] ?? q); return; } gsave(g => { if (v == null || v === q || gnum(v) === gnum(q)) delete g.val[k]; else g.val[k] = v; }); } });
 let pe = null, pnew = false;
@@ -391,7 +396,7 @@ let drag = false; document.addEventListener('input', ev => {
   if (t.id === 'bal') { if (!drag) { mark(); drag = true; } bike().cond.bal = +t.value; baln(); touch(); soon(); }
   else if ((t.id === 'tp' || t.id === 'tfi') && t.value !== '' && t.validity.valid) { mark(); bike().cond[t.id === 'tp' ? 'temp' : 'fill'] = +t.value; touch(); soon(); }
 }); addEventListener('pointerup', () => drag = false);
-on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
+on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } if (v === '*') { e.target.value = C.b.id; mine(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
 on('cmp', 'change', e => { S.ui.cmp = e.target.value; local(); charts(); });
 on('take', 'click', () => { mark(); for (const p of C.P) bike().ov[p.id] = C.rec.s[p.id]; touch(); show('set'); msg('Vorschlag übernommen. Mit „Eintragen“ gilt er.'); });
 on('drop', 'click', () => { mark(); bike().ov = {}; for (const p of C.P) bike().ov[p.id] = C.ls[p.id]; touch(); light(); msg('Wieder auf dem letzten Stand'); });
@@ -464,15 +469,29 @@ function plist() {
   $('pty').innerHTML = seg(Object.entries(E.TYPES).map(([k, t]) => [k, t.n]), k => !w.length && k === pt_, 'data-pt');
   $('pl').innerHTML = hit.map(([k, M]) => `<button type="button" class="pkb" data-pm="${k}"><span class="pi">${BIKE.own(k) ? '' : '<i>Beispielbild</i>'}<svg viewBox="0 0 ${BIKE.geo[BIKE.of(k, M.t)].box.slice(2).join(' ')}" aria-hidden="true"><use href="#pk-${BIKE.of(k, M.t)}"/></svg></span><span><b>${esc(M.n)}</b><small>${esc(M.y)}${w.length ? ', ' + E.TYPES[M.t].n : ''}</small><small>${M.p[2]}${M.std.fw ? ' / ' + num(M.std.fw, 0) : ''} mm</small></span></button>`).join('') || '<p class="s">Nicht gefunden. Leg es als eigenes Rad an.</p>';
 }
-function pickDlg(t) { pt_ = t; $('pq').value = ''; plist(); pshow(true); }
+function pickDlg(t) { $('pk').querySelector('[data-own]').textContent = isNew ? 'Eigenes Rad anlegen' : 'Nicht dabei, zurück'; pt_ = t; $('pq').value = ''; plist(); pshow(true); }
 on('pq', 'input', plist);
-on('pk', 'click', ev => { const d = ev.target.closest('button')?.dataset; if (!d) return; if (d.pt) { pt_ = d.pt; $('pq').value = ''; plist(); } else if (d.pm) preset(d.pm); else if ('own' in d) { ed.geo = geo0(); typ(pt_); psize(); pshow(false); $('en').focus({ preventScroll: true }); } });
+on('pk', 'click', ev => { const d = ev.target.closest('button')?.dataset; if (!d) return; if (d.pt) { pt_ = d.pt; $('pq').value = ''; plist(); } else if (d.pm) preset(d.pm); else if ('own' in d) { if (!isNew) { pshow(false); return; } ed.geo = geo0(); typ(pt_); psize(); pshow(false); $('en').focus({ preventScroll: true }); } });
 on('pback', 'click', () => pickDlg(ed.type));
-const psize = () => { const M = GEO[ed.geo.m]; $('psz').hidden = !isNew; $('psn').textContent = M ? `${M.n}, ${M.y}` : 'Eigenes Rad'; $('pss').hidden = !M; $('pss').querySelector('.row').innerHTML = M ? seg(Object.keys(M.sizes).map(s => [s, s]), s => s === ed.geo.s, 'data-ps') : ''; };
-on('pss', 'click', ev => { const s = ev.target.closest('[data-ps]')?.dataset.ps; if (s) { ed.geo.s = s; psize(); } });
+const gv_ = k => ed.geo.val[k] ?? gtpl(ed.geo, k);
+const psize = () => {
+  const g = ed.geo, M = GEO[g.m], row = (id, show, h) => { $(id).hidden = !show; $(id).querySelector('.row').innerHTML = show ? h() : ''; };
+  $('psn').textContent = M ? `${M.n}, ${M.y}` : 'Eigener Rahmen'; $('pback').textContent = isNew ? 'Anderes Rad wählen' : 'Rahmen wählen';
+  row('pss', M, () => seg(Object.keys(M.sizes).map(s => [s, s]), s => s === g.s, 'data-ps'));
+  row('pvs', M?.pos, () => seg(M.pos.map((p, i) => [i, p]), i => i === g.v, 'data-pv'));
+  row('pka', M?.ka, () => seg(M.ka.map(p => [p[1], `${p[0]}${gtpl({ ...g, k: p[1] }, 'ks') ? ', ' + gnum(gtpl({ ...g, k: p[1] }, 'ks')) : ''}`]), i => g.val.ks == null && i === (g.k || 0), 'data-pk'));
+  $('gks').value = gnum(gv_('ks')); $('gre').value = gnum(gv_('reach')); $('gse').value = gsgn(g.rs); const r = gv_('reach');
+  $('gsu').innerHTML = typeof r === 'number' && g.rs ? `Reach mit Reach-Set: <b>${gnum(r + g.rs)} mm</b>` : 'Reach-Set: plus macht das Rad länger, minus kürzer. Alle weiteren Maße stehen unter „Rad-Daten“.';
+};
+$('psz').addEventListener('click', ev => { const t = ev.target.closest('button'), d = t?.dataset; if (!d) return; const g = ed.geo; let q = '';
+  if (d.ps) { gnew(g, 's', d.ps); q = `[data-ps="${d.ps}"]`; } else if (d.pv) { gnew(g, 'v', +d.pv); q = `[data-pv="${d.pv}"]`; } else if (d.pk) { g.k = +d.pk; delete g.val.ks; q = `[data-pk="${d.pk}"]`; } else return;
+  g.upd = Date.now(); psize(); $('psz').querySelector(q).focus({ preventScroll: true }); });
+$('psz').addEventListener('change', ev => { const k = { gks: 'ks', gre: 'reach' }[ev.target.id], g = ed.geo, v = gnv(ev.target.value);
+  if (k) { if (v == null || v === gtpl(g, k)) delete g.val[k]; else g.val[k] = v; } else if (ev.target.id === 'gse') g.rs = Math.max(-20, Math.min(20, v || 0)); else return; g.upd = Date.now(); psize(); });
 function preset(k) {
-  const M = GEO[k], z = Object.keys(M.sizes), old = GEO[ed.geo.m]?.n, q = (M.std.dm || '').match(/×\s*([\d,]+)/); typ(M.t);
-  ed.geo = { ...geo0(), m: k, s: z.includes(ed.geo.s) ? ed.geo.s : z.includes('M') ? 'M' : z[Math.min(1, z.length - 1)], v: M.dv || 0, upd: Date.now() };
+  const M = GEO[k], z = Object.keys(M.sizes), old = GEO[ed.geo.m]?.n, q = (M.std.dm || '').match(/×\s*([\d,]+)/); if (isNew) typ(M.t);
+  ed.geo = { ...geo0(), m: k, s: z.includes(ed.geo.s) ? ed.geo.s : z.includes('M') ? 'M' : z[Math.min(1, z.length - 1)], v: M.dv || 0, rs: ed.geo.rs || 0, upd: Date.now() };
+  if (!isNew) { psize(); pshow(false); return; } // am vorhandenen Rad nur den Rahmen wechseln, Gabel und Dämpfer bleiben
   [ed.fork, ed.shock] = M.p; adjNew('f'); adjNew('r'); fields(); $('ef').value = M.p[2]; if (M.std.fw) $('er').value = M.std.fw; if (q) $('es').value = parseFloat(q[1].replace(',', '.'));
   if (!$('en').value.trim() || $('en').value === old) $('en').value = M.n.slice(0, 40); psize(); pshow(false);
 } on('new', 'click', fresh);
@@ -486,11 +505,39 @@ on('bf', 'submit', ev => {
   for (const e of ['f', 'r']) if (same(o.adj[e], E.adjOf(e === 'f' ? E.FORKS[o.fork] : E.SHOCKS[o.shock]))) delete o.adj[e]; if (!Object.keys(o.adj).length) delete o.adj; // wie das Modell: nichts speichern
   if (!o.fork.startsWith('any') || !o.fn) delete o.fn; if (!o.shock.startsWith('any') || !o.rn) delete o.rn;
   o.cal = {}; if (c[0]) { o.cal.fv = c[0]; o.cal.fmm = c[1]; } if (c[2]) { o.cal.rv = c[2]; o.cal.rmm = c[3]; }
-  if (isNew) { S.bikes.push(o); S.ui.sel = o.id; } else { const b = bike(); mark(); if (b.fork !== o.fork || !okn(b.fn, o.fn)) for (const k in o.ov) if (k[0] === 'f') delete o.ov[k]; if (b.shock !== o.shock || !okn(b.rn, o.rn)) for (const k in o.ov) if (k[0] === 'r') delete o.ov[k]; S.bikes[S.bikes.indexOf(b)] = o; }
+  if (isNew) { addBike(o); S.ui.sel = o.id; } else { const b = bike(); mark(); if (b.fork !== o.fork || !okn(b.fn, o.fn)) for (const k in o.ov) if (k[0] === 'f') delete o.ov[k]; if (b.shock !== o.shock || !okn(b.rn, o.rn)) for (const k in o.ov) if (k[0] === 'r') delete o.ov[k]; S.bikes[S.bikes.indexOf(b)] = o; }
   touch(); $('dlg').close(); all_(); msg('Rad gespeichert');
 });
-on('dup', 'click', () => { const b = copyOf(bike()); b.id = uid(); b.name = b.name.slice(0, 34) + ' Kopie'; b.parts = b.parts.map(x => ({ ...x, id: uid(), have: 0 })); S.bikes.push(b); S.ui.sel = b.id; touch(); $('dlg').close(); all_(); });
-on('del', 'click', () => { if ($('del').textContent === 'Löschen') { $('del').textContent = 'Wirklich löschen?'; return; } const b = bike(); if (!b.sample) S.gone.push(b.id); S.dirty = S.dirty.filter(x => x !== b.id); S.bikes = S.bikes.filter(x => x !== b); if (!S.bikes.length) S.bikes = samples().map(x => ({ ...x, id: x.id + uid() })); S.ui.sel = S.bikes[0].id; local(); push(); $('dlg').close(); all_(); });
+on('dup', 'click', () => { const b = copyOf(bike()); b.id = uid(); b.name = b.name.slice(0, 34) + ' Kopie'; b.parts = b.parts.map(x => ({ ...x, id: uid(), have: 0 })); addBike(b); S.ui.sel = b.id; touch(); $('dlg').close(); all_(); });
+on('del', 'click', () => askDel(bike().id));
+
+// ---------- Meine Räder: Reihenfolge, Löschen mit Bestätigung ----------
+let delId = null;
+function askDel(id) {
+  const b = S.bikes.find(x => x.id === id); if (!b) return; delId = id; $('cdt').textContent = `„${b.name}“ löschen?`; const n = b.saves.length, t = b.tests.length, p = b.parts.length, w = [n && `${n} ${n === 1 ? 'Eintrag' : 'Einträge'} im Verlauf`, t && `${t} ${t === 1 ? 'Test' : 'Tests'}`, p && `${p} ${p === 1 ? 'Teil' : 'Teile'}`].filter(Boolean);
+  $('cdp').textContent = b.sample ? 'Das ist nur ein Beispielrad.' : `${w.length ? `Damit sind auch ${w.join(', ')} weg. ` : ''}Das lässt sich nicht zurückholen, außer du hast eine Sicherung.`; $('cd').showModal(); $('cdn').focus();
+}
+function delBike(id) {
+  const b = S.bikes.find(x => x.id === id); if (!b) return; if (!b.sample) S.gone.push(id); S.dirty = S.dirty.filter(x => x !== id); S.bikes = S.bikes.filter(x => x !== b); delete hist[id];
+  if (!S.bikes.length) S.bikes = samples().map(x => ({ ...x, id: x.id + uid() })); if (S.ui.sel === id) S.ui.sel = S.bikes[0].id; local(); push(); if ($('dlg').open) $('dlg').close(); all_(); mlist(); msg(`„${b.name}“ gelöscht`);
+}
+on('cdn', 'click', () => $('cd').close()); on('cdy', 'click', () => { $('cd').close(); delBike(delId); });
+const mlist = () => { $('mbl').innerHTML = S.bikes.map((b, i) => `<div class="mbr" data-id="${esc(b.id)}"><button type="button" class="hg" aria-label="${esc(b.name)} verschieben, Platz ${i + 1} von ${S.bikes.length}, Pfeiltasten hoch und runter"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7" cy="4" r="1.7"/><circle cx="13" cy="4" r="1.7"/><circle cx="7" cy="10" r="1.7"/><circle cx="13" cy="10" r="1.7"/><circle cx="7" cy="16" r="1.7"/><circle cx="13" cy="16" r="1.7"/></svg></button><button type="button" class="nm_"><b>${esc(b.name)}</b><small>${E.TYPES[b.type].n}${i ? '' : ', öffnet beim Start'}</small></button><button type="button" class="rm" aria-label="${esc(b.name)} löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>`).join(''); };
+const mine = () => { mlist(); $('mb').showModal(); $('mb').scrollTop = 0; };
+$('mine').innerHTML = ICON('bike'); on('mine', 'click', mine); on('mbc', 'click', () => $('mb').close()); on('mbn', 'click', () => { $('mb').close(); fresh(); });
+const mord = () => { const o = [...$('mbl').children].map(x => x.dataset.id); S.bikes.sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id)); local(); all_(); mlist(); };
+$('mbl').addEventListener('click', ev => { const id = ev.target.closest('.mbr')?.dataset.id; if (!id) return; if (ev.target.closest('.rm')) askDel(id); else if (ev.target.closest('.nm_')) { S.ui.sel = id; local(); $('mb').close(); all_(); } });
+$('mbl').addEventListener('keydown', ev => { const r = ev.target.closest('.hg')?.parentNode, u = ev.key === 'ArrowUp'; if (!r || !u && ev.key !== 'ArrowDown') return; ev.preventDefault(); const q = u ? r.previousElementSibling : r.nextElementSibling; if (!q) return; if (u) q.before(r); else q.after(r); const id = r.dataset.id; mord(); [...$('mbl').children].find(x => x.dataset.id === id).firstChild.focus(); });
+let dg = null;
+$('mbl').addEventListener('pointerdown', ev => { const h = ev.target.closest('.hg'); if (!h || dg) return; ev.preventDefault(); const r = h.parentNode; dg = { r, p: ev.pointerId, y: ev.clientY + $('mb').scrollTop }; r.classList.add('drg'); h.setPointerCapture(ev.pointerId); });
+$('mbl').addEventListener('pointermove', ev => {
+  if (!dg || ev.pointerId !== dg.p) return; const M = $('mb'), B = M.getBoundingClientRect(); if (ev.clientY < B.top + 50) M.scrollTop -= 9; else if (ev.clientY > B.bottom - 50) M.scrollTop += 9;
+  const r = dg.r, y = ev.clientY + M.scrollTop, step = (q, f) => { const a = r.offsetTop; f(); dg.y += r.offsetTop - a; };
+  for (let q; (q = r.previousElementSibling) && r.offsetTop + y - dg.y < q.offsetTop + q.offsetHeight / 2;) step(q, () => r.after(q));
+  for (let q; (q = r.nextElementSibling) && r.offsetTop + y - dg.y > q.offsetTop - q.offsetHeight / 2;) step(q, () => r.before(q));
+  r.style.transform = `translateY(${y - dg.y}px)`;
+});
+for (const t of ['pointerup', 'pointercancel']) $('mbl').addEventListener(t, ev => { if (!dg || ev.pointerId !== dg.p) return; dg = null; mord(); });
 
 // ---------- Hell und Dunkel, Dunkel ist Standard ----------
 function theme() {
