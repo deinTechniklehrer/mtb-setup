@@ -4,14 +4,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const num = (v, d = 0) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), copyOf = o => JSON.parse(JSON.stringify(o));
 const same = (a, b) => { const k = o => Array.isArray(o) ? o.map(k) : o && typeof o === 'object' ? Object.keys(o).sort().map(x => [x, k(o[x])]) : o; return JSON.stringify(k(a)) === JSON.stringify(k(b)); };
-const cond0 = () => ({ grip: 'mittel', wetter: 'trocken', tempo: 'zuegig', terr: [], bal: 0, sym: [], temp: 15, fill: 20 });
+const cond0 = () => ({ grip: 'mittel', wetter: 'trocken', tempo: 'zuegig', terr: [], bal: 0, sym: [], temp: 15, fill: 20, sf: null, sr: null, df: 0, dr: 0 });
 const mk = (type, name, fork, shock, o) => { const t = E.TYPES[type]; return { v: 2, id: uid(), name, type, kg: t.kg, f: t.f, r: t.r, stroke: t.st, prog: t.prog, rider: 80, fork, shock, cal: {}, cond: cond0(), ov: {}, saves: [], parts: [], ...o }; };
-const samples = () => [mk('dh', 'Beispiel Downhill', 'fox40', 'x2old', { id: 'bsp-dh', f: 203, sample: 1 }), mk('enduro', 'Beispiel Enduro', 'zeb', 'vivid', { id: 'bsp-en', sample: 1 }), mk('eenduro', 'Beispiel E-Enduro', 'rxf38', 'ttx22', { id: 'bsp-ee', sample: 1 })];
+const samples = () => [mk('dh', 'Beispiel Downhill', 'fox40', 'x2old', { id: 'bsp-dh', f: 203, sample: 1 }), mk('enduro', 'Beispiel Enduro', 'zeb', 'vivid', { id: 'bsp-en', sample: 1 }), mk('eenduro', 'Beispiel E-Enduro', 'rxf38', 'ttx22', { id: 'bsp-ee', sample: 1 }), mk('trail', 'Beispiel Trail', 'fox36', 'x2new', { id: 'bsp-tr', sample: 1 })];
 const ui0 = { sel: 'bsp-dh', cmp: 'last', tab: 'set', end: 'f' };
 const ok = b => b && typeof b.id === 'string' && E.FORKS[b.fork] && E.SHOCKS[b.shock] && E.TYPES[b.type] && ['kg', 'f', 'r', 'stroke', 'prog', 'rider'].every(k => Number.isFinite(b[k]));
 // ov = Werte, die gerade am Rad eingestellt sind. In der ersten Fassung standen dort nur Abweichungen von der Empfehlung: einmal umrechnen.
 function norm(b) {
   b = { ...b, parts: Array.isArray(b.parts) ? b.parts : [], cal: b.cal || {}, ov: b.ov || {}, saves: Array.isArray(b.saves) ? b.saves : [], cond: { ...cond0(), ...b.cond } };
+  for (const e of ['f', 'r']) if (b.cond.sym.includes(e + '_durch')) { b.cond.sym = b.cond.sym.filter(x => x !== e + '_durch'); b.cond['d' + e] = b.cond['d' + e] || 2; }
   if (b.v !== 2) { const s = E.recommend(b, b.cond, E.base(b).s).s, o = {}; for (const p of E.params(b)) o[p.id] = Number.isFinite(b.ov[p.id]) ? b.ov[p.id] : s[p.id]; b.ov = b.sample ? {} : o; b.v = 2; if (b.sample) b.cond = cond0(); }
   return b;
 }
@@ -60,7 +61,8 @@ let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add(
 
 // ---------- Rechnen ----------
 let C = {};
-const fits = (b, x) => x.fork === b.fork && x.shock === b.shock;
+const nm = v => String(v ?? '').toLowerCase().replace(/\W+/g, ''), okn = (a, c) => !a || !c || nm(a) === nm(c);
+const fits = (b, x) => x.fork === b.fork && x.shock === b.shock && okn(x.fn, b.fn) && okn(x.rn, b.rn); // eigener Name zählt nur, wenn er auf beiden Seiten steht
 const full = (o, P, B) => { const s = { ...B.s }; for (const p of P) if (Number.isFinite(o[p.id])) s[p.id] = Math.min(p.max, Math.max(p.min, o[p.id])); return s; };
 const PSI = 14.50377; // 1 bar in psi. Gespeichert wird der Reifendruck immer in bar
 const diff = (P, a, b) => P.filter(p => p.psi ? Math.round(a[p.id] * PSI) !== Math.round(b[p.id] * PSI) : Math.abs(a[p.id] - b[p.id]) > 1e-6);
@@ -68,7 +70,8 @@ function calc() {
   const b = bike(), P = E.params(b), B = E.base(b); if (S.ui.ty === 'psi') for (const p of P) if (p.u === 'bar') { p.u = 'psi'; p.psi = 1; p.st = 1; }
   const last = b.saves.find(x => fits(b, x));
   C = { b, P, B, last, s: full(b.ov, P, B) }; C.ls = last ? full(last.s, P, B) : B.s; C.d = diff(P, C.ls, C.s);
-  C.rec = E.recommend(b, b.cond, C.ls, last ? last.cond : cond0()); C.sag = E.sag(b, B, C.s);
+  C.rec = E.recommend(b, b.cond, C.ls, last ? last.cond : cond0()); const eff = { ...b.cal }; for (const e of ['f', 'r']) { const m = b.cond['s' + e] || last?.cond?.['s' + e]; if (m?.mm > 0 && m.v > 0) { eff[e + 'v'] = m.v; eff[e + 'mm'] = m.mm; } }
+  C.B = { ...E.base({ ...b, cal: eff }), s: B.s }; C.sag = E.sag(b, C.B, C.s); // gemessener Sag eicht Kurven und Anzeige
 }
 
 // ---------- Übersicht ----------
@@ -89,9 +92,10 @@ function summary() {
   if (pt) $('diff').textContent = b.parts.length ? lk ? `${lk} ${lk === 1 ? 'Teil ist' : 'Teile sind'} zu knapp` : 'Bestand reicht' : 'Noch keine Teile eingetragen'; $('diff').title = pt ? '' : t; $('save').classList.toggle('go', !!d.length); $('drop').hidden = pt || !d.length; $('undo').hidden = !(hist[b.id] || []).length;
 }
 function drawBike() {
-  const F = E.FORKS[C.b.fork], R = E.SHOCKS[C.b.shock], k = [R.coil ? 1 : 0, F.b, R.b].join(), v = $('bike'); if (v.dataset.k === k) return; v.dataset.k = k;
-  const B = BIKE.box, f = BIKE.fork, r = BIKE.shock, lead = (p, x, y) => `<path d="M${p[0]} ${p[1]}L${x} ${y}V${B[1] - 20}" stroke="var(--ink)" stroke-width="6" stroke-dasharray="1 15" stroke-linecap="round" fill="none"/><circle cx="${p[0]}" cy="${p[1]}" r="11" fill="var(--ink)" stroke="var(--card)" stroke-width="5"/>`;
-  v.setAttribute('viewBox', B.join(' ')); v.innerHTML = BIKE.svg(R.coil, F.b, R.b) + lead(r, 640, 330) + lead(f, 1780, 290);
+  const [fd, sd] = E.look(C.b), k = [C.b.type, fd, sd].join(), v = $('bike'); if (v.dataset.k === k) return; v.dataset.k = k;
+  const g = BIKE.geo[C.b.type], B = g.box, lead = (p, [x, y]) => `<path d="M${p[0]} ${p[1]}L${x} ${y}V${B[1] - 20}" stroke="var(--ink)" stroke-width="6" stroke-dasharray="1 15" stroke-linecap="round" fill="none"/><circle cx="${p[0]}" cy="${p[1]}" r="11" fill="var(--ink)" stroke="var(--card)" stroke-width="5"/>`;
+  v.setAttribute('viewBox', B.join(' ')); v.innerHTML = BIKE.svg(C.b.type, fd, sd) + lead(g.lead[0], g.lead[1]) + lead(g.lead[2], g.lead[3]);
+  v.setAttribute('aria-label', `${TN(C.b)}: ${E.units(C.b).f.n}, ${E.units(C.b).r.n}`);
 }
 
 // ---------- Knöpfe ----------
@@ -145,12 +149,19 @@ function values() {
 const seg = (o, on, attr) => o.map(([v, n]) => `<button type="button" ${attr}="${v}" class="${on(v) ? 'on' : ''}" aria-pressed="${on(v)}">${esc(n)}</button>`).join('');
 function conds() {
   const c = bike().cond, fs = (l, h) => `<fieldset><legend>${l}</legend><div class="row">${h}</div></fieldset>`;
-  const sy = e => seg(Object.entries(E.SYM).filter(([k]) => k[0] === e).map(([k, v]) => [k, v[0]]), v => c.sym.includes(v), 'data-sym');
+  const sy = e => seg(Object.entries(E.SYM).filter(([k]) => k[0] === e && !k.endsWith('_durch')).map(([k, v]) => [k, v[0]]), v => c.sym.includes(v), 'data-sym');
   $('c1').innerHTML = Object.entries(E.COND).map(([g, d]) => fs(d.n, seg(d.o, v => v === c[g], `data-g="${g}" data-v`))).join('') + fs('Strecke', seg(Object.entries(E.TERR).map(([k, v]) => [k, v[0]]), v => c.terr.includes(v), 'data-ter'))
     + `<div class="g" style="margin-bottom:16px"><label>Temperatur Strecke, °C<input class="f" id="tp" type="number" min="-15" max="40" value="${+c.temp}"></label><label>Beim Aufpumpen, °C<input class="f" id="tfi" type="number" min="-15" max="40" value="${+c.fill}"></label></div>`;
   $('c2').innerHTML = `<fieldset><legend>Balance: <span id="baln"></span></legend><input type="range" id="bal" min="-2" max="2" step="1" value="${+c.bal}" aria-label="Balance"><div class="ends"><span>Front zu tief</span><span>passt</span><span>Heck zu tief</span></div></fieldset>` + fs('Was stört dich vorn?', sy('f')) + fs('Was stört dich hinten?', sy('r'));
-  baln();
+  sagUI(); baln();
 }
+const SE = { f: 'Gabel', r: 'Dämpfer' }, smax = e => e === 'f' ? bike().f : bike().stroke, sagT = (e, m) => `${num(m.mm / smax(e) * 100)} % (${num(m.mm, m.mm % 1 ? 1 : 0)} mm)`, DN = ['keine', 'einmal', 'mehrmals'];
+function sagUI() {
+  const c = bike().cond, pc = S.ui.su === 'pc', U = E.units(bike());
+  $('c0').innerHTML = `<fieldset><legend>Sag gemessen</legend><div class="head" style="margin:0 0 8px"><span class="s">Eingabe in</span><div class="seg un2">${seg([['mm', 'mm'], ['pc', '%']], v => v === (pc ? 'pc' : 'mm'), 'data-su')}</div></div><div class="g">` + ['f', 'r'].map(e => { const m = c['s' + e]; return `<label>${SE[e]}, ${pc ? '%' : e === 'f' ? 'mm' : 'mm Hub'}<input class="f" data-sag="${e}" inputmode="decimal" autocomplete="off" value="${m ? num(pc ? m.mm / smax(e) * 100 : m.mm, (pc ? m.mm / smax(e) * 100 : m.mm) % 1 ? 1 : 0) : ''}"><span class="s" id="sg-${e}"></span></label>`; }).join('') + `</div></fieldset><div class="g">` + ['f', 'r'].map(e => `<fieldset><legend>Durchschlag ${e === 'f' ? 'vorn' : 'hinten'}</legend><div class="row">${seg(DN.map((n, i) => [i, n]), v => v === (c['d' + e] || 0), `data-dur="${e}" data-v`)}</div></fieldset>`).join('') + '</div>';
+  sagN();
+}
+function sagN() { const c = bike().cond, U = E.units(bike()); for (const e of ['f', 'r']) { const m = c['s' + e], t = U[e].sag; $('sg-' + e).textContent = (m ? sagT(e, m) + (m.mm / smax(e) * 100 < t[0] - .5 ? ', zu wenig' : m.mm / smax(e) * 100 > t[1] + .5 ? ', zu viel' : ', passt') + '. ' : '') + `Ziel ${t[0]} bis ${t[1]} %`; } }
 const baln = () => $('baln').textContent = E.BAL[bike().cond.bal]?.[0] || 'ausgewogen';
 function proposal() {
   const d = diff(C.P, C.ls, C.rec.s), open = diff(C.P, C.s, C.rec.s);
@@ -191,7 +202,8 @@ function logs() {
   $('saves').innerHTML = b.saves.length ? b.saves.map((x, i) => {
     const ft = fits(b, x), prev = ft && b.saves.slice(i + 1).find(y => fits(b, y)), a = ft && full(x.s, P, B), q = prev && full(prev.s, P, B), d = prev ? diff(P, q, a) : [];
     const tags = !ft ? '<span>andere Gabel oder anderer Dämpfer</span>' : prev ? d.map(p => `<span>${long(p)} ${val(p, q[p.id])} → <b>${val(p, a[p.id])}</b></span>`).join('') || '<span>unverändert</span>' : P.filter(p => !p.opts || a[p.id]).map(p => `<span>${long(p)} <b>${val(p, a[p.id])}</b></span>`).join('');
-    return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3><div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).join('') : '<p>Noch kein Eintrag. Stell deine Werte ein und tipp unten auf „Eintragen“.</p>';
+    const nt = ['f', 'r'].flatMap(e => [x.cond?.['s' + e] && `Sag ${SE[e]} ${sagT(e, x.cond['s' + e])}${Math.abs(x.cond['s' + e].v - x.s[e + 'p']) > .05 ? ' bei ' + num(x.cond['s' + e].v) : ''}`, x.cond?.['d' + e] && `Durchschlag ${e === 'f' ? 'vorn' : 'hinten'} ${DN[x.cond['d' + e]]}`]).filter(Boolean), XU = E.FORKS[x.fork] && E.SHOCKS[x.shock] && E.units({ ...x, adj: {} });
+    return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3>${XU ? `<p class="s">${esc(XU.f.n)}, ${esc(XU.r.n)}</p>` : ''}${nt.length ? `<div class="tags" style="margin-bottom:4px">${nt.map(q => `<span><b>${q}</b></span>`).join('')}</div>` : ''}<div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).join('') : '<p>Noch kein Eintrag. Stell deine Werte ein und tipp unten auf „Eintragen“.</p>';
   $('unitnote').innerHTML = [f, r].map(u => `<b>${esc(u.n)}:</b> ${{ h: 'Tabelle des Herstellers.', r: 'Tabelle eines Radherstellers.', m: 'Kein Tabellenwert des Herstellers.' }[u.q]} ${esc(u.note || '')}`).join('<br>') + (r.coil ? '<br>Die Federhärte hinten ist aus Gewicht, Federweg, Hub und Ziel-Sag gerechnet.' : '');
   $('src').innerHTML = [...new Set([...f.src, ...r.src, 'com'])].map(k => `<li><a href="${E.SRC[k][1]}">${esc(E.SRC[k][0])}</a></li>`).join('');
 }
@@ -311,6 +323,8 @@ document.addEventListener('click', ev => {
   if (d.s) { if (ev.detail === 0) { mark(); if (!bump(d.s, +d.d)) msg('Anschlag'); } }
   else if (d.tab) { show(d.tab); document.querySelector(`[data-tab=${d.tab}]`).focus({ preventScroll: true }); }
   else if (d.ty2) { S.ui.ty = d.ty2; local(); calc(); panels(); light(); document.querySelector(`[data-ty2=${d.ty2}]`).focus({ preventScroll: true }); }
+  else if (d.su) { S.ui.su = d.su; local(); sagUI(); document.querySelector(`[data-su=${d.su}]`).focus({ preventScroll: true }); }
+  else if (d.dur) { mark(); c['d' + d.dur] = +d.v; t.parentNode.querySelectorAll('button').forEach(x => { const y = x === t; x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); }); touch(); soon(); }
   else if ('chg' in d) open_(bike(), false);
   else if (d.spr) { mark(); b.ov.rp = +d.spr; sel = 'rp'; touch(); light(); msg('Feder eingebaut. Mit „Eintragen“ gilt sie.'); }
   else if (d.pnew) partDlg(null, d.pnew);
@@ -333,7 +347,11 @@ document.addEventListener('click', ev => {
 document.addEventListener('focusin', ev => { if (ev.target.dataset?.p) { sel = ev.target.dataset.p; ev.target.select(); } });
 document.addEventListener('keydown', ev => { const t = ev.target; if (!t.dataset?.p) return; if (ev.key === 'Enter') t.blur(); else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); mark(); bump(t.dataset.p, ev.key === 'ArrowUp' ? 1 : -1); t.value = val(C.P.find(x => x.id === t.dataset.p), C.s[t.dataset.p]); t.select(); } });
 document.addEventListener('change', ev => {
-  const t = ev.target; if (!t.dataset.p) return; const p = C.P.find(x => x.id === t.dataset.p), v = parseFloat(t.value.replace(',', '.')) / (p.psi ? PSI : 1);
+  const t = ev.target;
+  if (t.dataset.sag) { const e = t.dataset.sag, v = parseFloat(t.value.replace(',', '.')), mm = S.ui.su === 'pc' ? v * smax(e) / 100 : v, c = bike().cond; mark();
+    if (!t.value.trim()) c['s' + e] = null; else if (!(mm > 0) || mm > smax(e) * .6) { msg(`Bitte mehr als 0 und höchstens ${num(S.ui.su === 'pc' ? 60 : smax(e) * .6)} ${S.ui.su === 'pc' ? '%' : 'mm'}`); sagUI(); return; }
+    else c['s' + e] = { mm: +mm.toFixed(1), v: C.s[e + 'p'] }; touch(); sagN(); soon(); return; }
+  if (!t.dataset.p) return; const p = C.P.find(x => x.id === t.dataset.p), v = parseFloat(t.value.replace(',', '.')) / (p.psi ? PSI : 1);
   if (Number.isFinite(v)) { const q = +Math.min(p.max, Math.max(p.min, p.click || p.u === 'Stück' ? Math.round(v) : v)).toFixed(2); if (Math.abs(q - v) > .006) msg(`Möglich sind ${val(p, p.min)} bis ${val(p, p.max)}`); if (q !== C.s[p.id]) { mark(); bike().ov[p.id] = q; touch(); } }
   light(); t.value = val(p, C.s[p.id]);
 });
@@ -350,11 +368,11 @@ on('drop', 'click', () => { mark(); bike().ov = {}; for (const p of C.P) bike().
 on('undo', 'click', () => { const b = bike(), h = hist[b.id]; if (!h?.length) return; S.bikes[S.bikes.indexOf(b)] = JSON.parse(h.pop()); touch(); all_(); });
 on('sf', 'submit', ev => {
   ev.preventDefault(); document.activeElement?.dataset?.p && document.activeElement.blur(); calc(); mark(); const b = bike(), s = {}, dt = new Date(); for (const p of C.P) s[p.id] = C.s[p.id];
-  const cond = copyOf(b.cond); cond.sym = []; cond.bal = 0; b.cond.sym = []; b.cond.bal = 0; b.ov = { ...s };
-  b.saves.unshift({ id: uid(), t: +dt, name: $('sn').value.trim() || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock });
+  const cond = copyOf(b.cond); cond.sym = []; cond.bal = 0; Object.assign(b.cond, { sym: [], bal: 0, sf: null, sr: null, df: 0, dr: 0 }); b.ov = { ...s };
+  b.saves.unshift({ id: uid(), t: +dt, name: $('sn').value.trim() || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock, ...(b.fn && { fn: b.fn }), ...(b.rn && { rn: b.rn }) });
   $('sn').value = ''; $('sn').blur(); touch(); conds(); light(); msg('Eingetragen');
 });
-on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', e === 'f' ? E.FORKS[b.fork].n : E.SHOCKS[b.shock].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); t.push(`Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
+on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', E.units(b)[e].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); const m = b.cond['s' + e] || C.last?.cond?.['s' + e]; t.push(m ? `Sag gemessen: ${sagT(e, m)}` : `Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
 
 // ---------- Rad anlegen und bearbeiten ----------
 let ed = null, isNew = false;
@@ -366,7 +384,7 @@ function parts() {
   const m = (o, b) => Object.entries(o).filter(([, v]) => v.b === b).map(([k, v]) => [k, v.n]), F = E.FORKS[ed.fork], R = E.SHOCKS[ed.shock];
   $('efb').innerHTML = opts(BR, F.b); $('erb').innerHTML = opts(BR, R.b); $('efm').innerHTML = opts(m(E.FORKS, F.b), ed.fork); $('erm').innerHTML = opts(m(E.SHOCKS, R.b), ed.shock);
   $('l1').textContent = F.coil ? 'Federhärte Gabel, N/mm' : 'Druck Gabel dabei, psi'; $('l2').textContent = R.coil ? 'Federhärte Dämpfer, lb/in' : 'Druck Dämpfer dabei, psi';
-  $('ef').min = F.tr[0]; $('ef').max = F.tr[1]; adjForm('f'); adjForm('r');
+  $('ef').min = F.tr[0]; $('ef').max = F.tr[1]; for (const [l, i, k, n] of [['lfn', 'efn', ed.fork, ed.fn], ['lrn', 'ern', ed.shock, ed.rn]]) { $(l).hidden = !k.startsWith('any'); if (document.activeElement !== $(i)) $(i).value = n || ''; } adjForm('f'); adjForm('r');
 }
 // Welche Einsteller gibt es an diesem Rad?
 const AN = { lsc: 'Low-Speed', hsc: 'High-Speed', lsr: 'Low-Speed', hsr: 'High-Speed' };
@@ -379,7 +397,7 @@ $('dlg').addEventListener('click', ev => {
   const t = ev.target.closest('[data-an]'); if (!t) return; const d = t.dataset, a = ed.adj[d.an], m = E.adjOf(d.an === 'f' ? E.FORKS[ed.fork] : E.SHOCKS[ed.shock]), c = +d.v;
   a[d.lo] = c ? a[d.lo] || m[d.lo] || 12 : 0; a[d.hi] = c === 2 ? a[d.hi] || m[d.hi] || (d.hi === 'hsr' ? 8 : 5) : 0; adjForm(d.an); $('adj-' + d.an).querySelector(`[data-lo=${d.lo}][data-v="${c}"]`).focus({ preventScroll: true });
 });
-$('dlg').addEventListener('input', ev => { const d = ev.target.dataset; if (d.ak) ed.adj[d.ak][d.k] = Math.round(+ev.target.value) || ed.adj[d.ak][d.k]; });
+$('dlg').addEventListener('input', ev => { const d = ev.target.dataset; if (ev.target.id === 'efn') ed.fn = ev.target.value.trim(); if (ev.target.id === 'ern') ed.rn = ev.target.value.trim(); if (d.ak) ed.adj[d.ak][d.k] = Math.round(+ev.target.value) || ed.adj[d.ak][d.k]; });
 const NF = { ew: 'rider', ek: 'kg', ef: 'f', er: 'r', es: 'stroke', ep: 'prog' };
 function open_(b, n) { ed = copyOf(b); const U = E.units(b); ed.adj = { f: E.adjOf(U.f), r: E.adjOf(U.r) }; isNew = n; $('dt').textContent = n ? 'Rad anlegen' : 'Rad ändern'; $('new').hidden = n; $('en').value = b.name; for (const k in NF) $(k).value = b[NF[k]]; const c = b.cal; $('c1v').value = c.fv || ''; $('c1m').value = c.fmm || ''; $('c2v').value = c.rv || ''; $('c2m').value = c.rmm || ''; $('del').hidden = $('dup').hidden = n; $('del').textContent = 'Löschen'; $('err').textContent = ''; fields(); $('dlg').showModal(); $('dlg').scrollTop = 0; }
 const travel = () => { const F = E.FORKS[ed.fork].tr, v = Math.max(F[0], Math.min(F[1], +$('ef').value || E.TYPES[ed.type].f)); $('ef').value = ed.type === 'dh' && ed.fork === 'fox40' && v === 200 ? 203 : v; };
@@ -396,8 +414,9 @@ on('bf', 'submit', ev => {
   const L = o.r / o.stroke; if (L < 1.8 || L > 4) { $('err').textContent = `Federweg und Hub ergeben eine Übersetzung von ${num(L, 1)}. Üblich sind 2 bis 3,5. Prüf bitte beide Werte.`; return; }
   if (c[1] && c[1] > o.f * .45 || c[3] && c[3] > o.stroke * .55) { $('err').textContent = 'Der gemessene Sag ist zu groß für diesen Federweg. Prüf bitte die Millimeter.'; return; }
   for (const e of ['f', 'r']) if (same(o.adj[e], E.adjOf(e === 'f' ? E.FORKS[o.fork] : E.SHOCKS[o.shock]))) delete o.adj[e]; if (!Object.keys(o.adj).length) delete o.adj; // wie das Modell: nichts speichern
+  if (!o.fork.startsWith('any') || !o.fn) delete o.fn; if (!o.shock.startsWith('any') || !o.rn) delete o.rn;
   o.cal = {}; if (c[0]) { o.cal.fv = c[0]; o.cal.fmm = c[1]; } if (c[2]) { o.cal.rv = c[2]; o.cal.rmm = c[3]; }
-  if (isNew) { S.bikes.push(o); S.ui.sel = o.id; } else { const b = bike(); mark(); if (b.fork !== o.fork) for (const k in o.ov) if (k[0] === 'f') delete o.ov[k]; if (b.shock !== o.shock) for (const k in o.ov) if (k[0] === 'r') delete o.ov[k]; S.bikes[S.bikes.indexOf(b)] = o; }
+  if (isNew) { S.bikes.push(o); S.ui.sel = o.id; } else { const b = bike(); mark(); if (b.fork !== o.fork || !okn(b.fn, o.fn)) for (const k in o.ov) if (k[0] === 'f') delete o.ov[k]; if (b.shock !== o.shock || !okn(b.rn, o.rn)) for (const k in o.ov) if (k[0] === 'r') delete o.ov[k]; S.bikes[S.bikes.indexOf(b)] = o; }
   touch(); $('dlg').close(); all_(); msg('Rad gespeichert');
 });
 on('dup', 'click', () => { const b = copyOf(bike()); b.id = uid(); b.name = b.name.slice(0, 34) + ' Kopie'; b.parts = b.parts.map(x => ({ ...x, id: uid(), have: 0 })); S.bikes.push(b); S.ui.sel = b.id; touch(); $('dlg').close(); all_(); });

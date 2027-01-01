@@ -56,31 +56,31 @@ const ENG = (() => {
 
   // tok(t,e) = [ab Werk, Maximum]; q: h Hersteller, r Radhersteller, m Mittelstellung/Schätzung
   const FORKS = {
-    fox40: { b: 'fox', n: 'Fox 40 GRIP2 / GRIP X2 (2021 bis 2025)', tr: [190, 203], psi: f40p(), max: 120, sag: [15, 20], tok: t => t < 197 ? [3, 7] : [2, 5],
+    fox40: { b: 'fox', d: 'fox40', n: 'Fox 40 GRIP2 / GRIP X2 (2021 bis 2025)', tr: [190, 203], psi: f40p(), max: 120, sag: [15, 20], tok: t => t < 197 ? [3, 7] : [2, 5],
       adj: { lsc: A(18, flat(10)), hsc: A(8, flat(5)), lsr: A(16, f40R), hsr: A(10, f40R) }, src: ['fox40', 'grip'], q: 'h' },
-    fox38: { b: 'fox', n: 'Fox 38 GRIP X2', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
+    fox38: { b: 'fox', d: 'fox38', n: 'Fox 38 GRIP X2', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
       adj: { lsc: A(18, flat(10)), hsc: A(8, flat(5)), lsr: A(16, g2L), hsr: A(8, g2H) }, src: ['fox38', 'grip'], q: 'h' },
-    fox38x: { b: 'fox', n: 'Fox 38 GRIP X', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
+    fox38x: { b: 'fox', d: 'fox38', n: 'Fox 38 GRIP X', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
       adj: { lsc: A(16, flat(5)), hsc: A(15, flat(5)), lsr: A(17, gxR) }, src: ['fox38', 'grip'], q: 'h' },
-    fox36: { b: 'fox', n: 'Fox 36 GRIP X2', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
+    fox36: { b: 'fox', d: 'fox36', n: 'Fox 36 GRIP X2', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
       adj: { lsc: A(18, flat(10)), hsc: A(8, flat(5)), lsr: A(16, g2L), hsr: A(8, g2H) }, src: ['fox36', 'grip'], q: 'h' },
-    fox36x: { b: 'fox', n: 'Fox 36 GRIP X', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
+    fox36x: { b: 'fox', d: 'fox36', n: 'Fox 36 GRIP X', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
       adj: { lsc: A(16, flat(5)), hsc: A(15, flat(5)), lsr: A(17, gxR) }, src: ['fox36', 'grip'], q: 'h' },
-    boxxer: { b: 'rockshox', mark: 1, n: 'RockShox BoXXer Ultimate (ab 2024)', tr: [180, 200], psi: (w, t) => bx(w) * (1 + (200 - t) * .004), max: 300, sag: [15, 20], tok: () => [0, 6],
+    boxxer: { b: 'rockshox', d: 'boxxer', mark: 1, n: 'RockShox BoXXer Ultimate (ab 2024)', tr: [180, 200], psi: (w, t) => bx(w) * (1 + (200 - t) * .004), max: 300, sag: [15, 20], tok: () => [0, 6],
       adj: { lsc: A(14, flat(7)), hsc: A(4, flat(2)), lsr: A(18, tab(KG5, [15, 14, 13, 11, 10, 10, 9, 9, 8, 7, 7, 6, 6])) }, src: ['com', 'ch3', 'range', 'knob'], q: 'r', note: 'Drucktabelle von Commencal für 200 mm; kürzere Federwege sind umgerechnet.' },
-    zeb: { b: 'rockshox', mark: 1, n: 'RockShox ZEB (Modell 2026)', tr: [150, 190], psi: (w, t) => tab(MON, seq(55, 4, 16))(w) + (180 - t) * .4, max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : [1, 5],
+    zeb: { b: 'rockshox', d: 'zeb', mark: 1, n: 'RockShox ZEB (Modell 2026)', tr: [150, 190], psi: (w, t) => tab(MON, seq(55, 4, 16))(w) + (180 - t) * .4, max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : [1, 5],
       adj: { lsc: A(14, flat(7)), hsc: A(4, flat(2)), lsr: A(18, rsLsr) }, src: ['monR', 'ch3', 'range', 'knob', 'rs22'], q: 'r', note: 'Drucktabelle von Mondraker für 180 mm; andere Federwege, Tokens und Maximaldruck nach der Tabelle von 2022.' },
-    zeb22: { b: 'rockshox', n: 'RockShox ZEB Ultimate (Modell 2022)', tr: [150, 190], psi: (w, t) => near(zeb22, t < 165 ? 160 : t > 185 ? 190 : 180)(w), max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : t > 155 ? [1, 5] : [2, 5],
+    zeb22: { b: 'rockshox', d: 'zeb22', n: 'RockShox ZEB Ultimate (Modell 2022)', tr: [150, 190], psi: (w, t) => near(zeb22, t < 165 ? 160 : t > 185 ? 190 : 180)(w), max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : t > 155 ? [1, 5] : [2, 5],
       adj: { lsc: A(15, flat(7)), hsc: A(5, flat(2)), lsr: A(18, rsLsr) }, src: ['rs22'], q: 'h', note: 'Druck vom Hersteller, Klicks als Mittelstellung und Zugstufe wie ZEB 2026.' },
-    lyrik22: { b: 'rockshox', n: 'RockShox Lyrik Ultimate (Modell 2022)', tr: [140, 160], psi: (w, t) => near(lyr22, t < 145 ? 140 : 160)(w), max: 163, sag: [15, 20], tok: t => t < 145 ? [1, 5] : [0, 5],
+    lyrik22: { b: 'rockshox', d: 'lyrik', n: 'RockShox Lyrik Ultimate (Modell 2022)', tr: [140, 160], psi: (w, t) => near(lyr22, t < 145 ? 140 : 160)(w), max: 163, sag: [15, 20], tok: t => t < 145 ? [1, 5] : [0, 5],
       adj: { lsc: A(15, flat(7)), hsc: A(5, flat(2)), lsr: A(18, rsLsr) }, src: ['rs22'], q: 'h', note: 'Druck vom Hersteller, Klicks als Mittelstellung und Zugstufe wie ZEB 2026.' },
-    rxf38: { b: 'ohlins', n: 'Öhlins RXF38 m.3 Air', tr: [160, 180], psi: tab([55, 65, 75, 85, 95, 105, 115], [75, 85, 95, 105, 115, 125, 135]), max: 200, sag: [10, 15], ramp: tab([55, 65, 75, 85, 95, 105, 115], [165, 175, 185, 195, 205, 215, 225]),
+    rxf38: { b: 'ohlins', d: 'rxf38', n: 'Öhlins RXF38 m.3 Air', tr: [160, 180], psi: tab([55, 65, 75, 85, 95, 105, 115], [75, 85, 95, 105, 115, 125, 135]), max: 200, sag: [10, 15], ramp: tab([55, 65, 75, 85, 95, 105, 115], [165, 175, 185, 195, 205, 215, 225]),
       adj: { lsc: A(15, ohC), hsc: A(4, tab([56, 90, 94, 115], [4, 4, 3, 3])), lsr: A(15, ohC) }, src: ['rxf', 'monX'], q: 'h', note: 'Drücke von Öhlins, Klicks aus der Tabelle von Mondraker. Deren Spalten sind nicht beschriftet, die Zuordnung ist unsere.' },
-    dh38: { b: 'ohlins', n: 'Öhlins DH38 Air', tr: [180, 200], psi: w => 110 + (w - 75), max: 200, sag: [20, 25], ramp: w => 212 + (w - 75),
+    dh38: { b: 'ohlins', d: 'dh38', n: 'Öhlins DH38 Air', tr: [180, 200], psi: w => 110 + (w - 75), max: 200, sag: [20, 25], ramp: w => 212 + (w - 75),
       adj: { lsc: A(15, flat(8)), hsc: A(4, flat(3)), lsr: A(15, flat(7)) }, src: ['dh38'], q: 'm', note: 'Öhlins nennt im Handbuch keine Drucktabelle. Der Druck ist aus einem Testwert (75 kg, 110/212 psi) hochgerechnet. Prüf ihn unbedingt über den Sag.' },
-    rxf38c: { b: 'ohlins', n: 'Öhlins RXF38 m.3 Coil', tr: [160, 180], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
+    rxf38c: { b: 'ohlins', d: 'rxf38', n: 'Öhlins RXF38 m.3 Coil', tr: [160, 180], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
       adj: { lsc: A(15, ohC), hsc: A(4, flat(3)), lsr: A(15, ohC) }, src: ['rxf', 'monX'], q: 'h', note: 'Federhärte von Öhlins, Klicks wie bei der Luftversion.' },
-    dh38c: { b: 'ohlins', n: 'Öhlins DH38 Coil', tr: [180, 200], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
+    dh38c: { b: 'ohlins', d: 'dh38', n: 'Öhlins DH38 Coil', tr: [180, 200], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
       adj: { lsc: A(15, flat(8)), hsc: A(4, flat(3)), lsr: A(15, flat(7)) }, src: ['dh38'], q: 'h', note: 'Federhärte von Öhlins, Klicks als Mittelstellung.' },
   };
   function f40p() { return tab(LB, [52, 58, 64, 68, 72, 76, 80, 84, 87, 90, 94, 97, 101]); }
@@ -90,19 +90,19 @@ const ENG = (() => {
   const by = (xs, ys) => { const f = tab(xs, ys); return (w, v) => f(v); };
   const dx = [200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700];
   const SHOCKS = {
-    x2new: { b: 'fox', n: 'Fox Float X2 (ab 2025)', psi: lb, max: 350, sag: [28, 32], spc: [3, 9, 'cc'],
+    x2new: { b: 'fox', d: 'x2new', n: 'Fox Float X2 (ab 2025)', psi: lb, max: 350, sag: [28, 32], spc: [3, 9, 'cc'],
       adj: { lsc: A(16, by(xp, [12, 12, 12, 9.5, 9.5, 9.5, 9.5, 9.5, 7.5, 7.5, 7.5])), hsc: A(8, by(xp, [6.5, 6.5, 6.5, 4.5, 4.5, 4.5, 4.5, 4.5, 2.5, 2.5, 2.5])), lsr: A(16, by(xp, [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3])), hsr: A(8, by(xp, [7, 7, 6, 6, 5, 4, 4, 3, 2, 2, 1])) }, src: ['x2new'], q: 'h' },
-    x2old: { b: 'fox', n: 'Fox Float X2 (bis 2024)', psi: lb, max: 300, sag: [25, 30], spc: [3, 9, 'cc'],
+    x2old: { b: 'fox', d: 'x2old', n: 'Fox Float X2 (bis 2024)', psi: lb, max: 300, sag: [25, 30], spc: [3, 9, 'cc'],
       adj: { lsc: A(18, by([90, 120, 150, 180, 200, 220, 240, 260, 300], [17, 16, 14, 12, 10, 8, 6, 3, 2])), hsc: A(8, by([90, 130, 170, 200, 240, 280, 300], [7.5, 6.5, 5.5, 4.5, 3.5, 2.5, 2.5])), lsr: A(18, by([90, 120, 150, 180, 200, 220, 240, 270, 300], [17, 14, 11, 8, 7, 6, 4, 2, 1.5])), hsr: A(8, by([90, 120, 150, 180, 210, 240, 270, 300], [7.5, 6.5, 5.5, 4.5, 3.5, 2.5, 1.5, .5])) }, src: ['x2old'], q: 'h' },
-    dhx2: { b: 'fox', n: 'Fox DHX2 Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725, sag: [28, 32],
+    dhx2: { b: 'fox', d: 'dhx2', n: 'Fox DHX2 Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725, sag: [28, 32],
       adj: { lsc: A(16, by(dx, [11.5, 11.5, 11.5, 9.5, 9.5, 9.5, 9.5, 7.5, 7.5, 7.5, 7.5])), hsc: A(8, by(dx, [6.5, 6.5, 6.5, 4.5, 4.5, 4.5, 4.5, 2.5, 2.5, 2.5, 2.5])), lsr: A(16, by(dx, [14, 13, 12, 11, 10, 8, 7, 6, 4, 4, 2])), hsr: A(8, by(dx, [8, 7, 7, 6, 5, 4, 3, 2, 2, 1, 1])) }, src: ['dhx2'], q: 'h' },
-    vivid: { b: 'rockshox', n: 'RockShox Vivid Ultimate Air', psi: tab(LB, seq(165, 10, 13)), max: 325, sag: [28, 30], spc: [2, 5, 'Token'],
+    vivid: { b: 'rockshox', d: 'vivid', n: 'RockShox Vivid Ultimate Air', psi: tab(LB, seq(165, 10, 13)), max: 325, sag: [28, 30], spc: [2, 5, 'Token'],
       adj: { lsc: A(15, tab([56, 62, 66, 110], [8, 8, 7, 7])), hsc: A(5, tab([56, 62, 66, 110], [3, 3, 2, 2])), lsr: A(20, tab(LB, [16, 15, 14, 14, 13, 12, 12, 11, 10, 9, 8, 8, 7])) }, src: ['forb'], q: 'r', note: 'Werte von Forbidden für ein DH-Rad. RockShox selbst verweist auf die App TrailHead. Prüf den Druck über den Sag.' },
-    vividc: { b: 'rockshox', n: 'RockShox Vivid Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 700, sag: [25, 30],
+    vividc: { b: 'rockshox', d: 'vividc', n: 'RockShox Vivid Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 700, sag: [25, 30],
       adj: { lsc: A(8, flat(3)), hsc: A(5, flat(2)), lsr: A(16, tab(KG5, [9, 9, 9, 8, 8, 8, 8, 7, 7, 7, 6, 6, 6])) }, src: ['com', 'ch3'], q: 'r', note: 'Klicks von Commencal für den Supreme DH V5.' },
-    ttx22: { b: 'ohlins', n: 'Öhlins TTX22m.2 Coil', coil: 1, step: 23, unit: 'lb/in', min: 206, maxk: 686, sag: [25, 35],
+    ttx22: { b: 'ohlins', d: 'ttx22', n: 'Öhlins TTX22m.2 Coil', coil: 1, step: 23, unit: 'lb/in', min: 206, maxk: 686, sag: [25, 35],
       adj: { lsc: A(16, ohC), hsc: A(3, tab([56, 98, 102, 115], [3, 3, 2, 2]), ['', 'III', 'II', 'I']), lsr: A(7, tab([56, 70, 86, 98, 107, 115], [6, 6, 5, 4.5, 3.5, 3])) }, src: ['ttx', 'monX'], q: 'r', note: 'Klicks aus der Tabelle von Mondraker (E-Enduro). Deren Spalten sind nicht beschriftet, die Zuordnung ist unsere.' },
-    ttxair: { b: 'ohlins', n: 'Öhlins TTX2 Air m.2', psi: lb, max: 325, sag: [25, 35], spc: [5, 8, 'Spacer'],
+    ttxair: { b: 'ohlins', d: 'ttxair', n: 'Öhlins TTX2 Air m.2', psi: lb, max: 325, sag: [25, 35], spc: [5, 8, 'Spacer'],
       adj: { lsc: A(16, flat(8)), hsc: A(3, flat(2), ['', 'P', '2', '1']), lsr: A(7, flat(4)) }, src: ['ttxa'], q: 'm', note: 'Öhlins nennt 170 psi zum Befüllen und dann 25 bis 35 % Sag. Startdruck nach Gewicht und Klicks sind Mittelwerte.' },
   };
   const ANY = b => ({ b, coil: 0, q: 'm', src: [], note: 'Kein Herstellerwert: Startdruck geschätzt, Klicks in Mittelstellung. Trag deinen gemessenen Sag ein.' });
@@ -185,7 +185,12 @@ const ENG = (() => {
     for (const k of AK) { const n = o[k], m = u.adj[k]; if (!n) continue; if (m && m.max === n) { adj[k] = m; continue; } const src = m || (k === 'hsr' && u.adj.lsr), r = src ? n / src.max : 0; adj[k] = { max: n, min: 0, base: src ? (w, p) => src.base(w, p) * r : () => n / 2 }; }
     return { ...u, adj };
   }
-  function units(bk) { const a = bk.adj || {}; return { f: withAdj(FORKS[bk.fork], a.f), r: withAdj(SHOCKS[bk.shock], a.r) }; }
+  // Eigener Name für „Andere …“
+  const own = (u, id, n) => n && id.startsWith('any') ? { ...u, n } : u;
+  function units(bk) { const a = bk.adj || {}; return { f: own(withAdj(FORKS[bk.fork], a.f), bk.fork, bk.fn), r: own(withAdj(SHOCKS[bk.shock], a.r), bk.shock, bk.rn) }; }
+  // Welche Zeichnung passt: je Modell fest, bei „Andere …“ nach Marke, Radtyp und Feder
+  const LK = { fox: ['fox40', 'fox38', 'fox36', 'floatx', 'dhx'], rockshox: ['boxxer', 'zeb', 'pike', 'sdlx', 'vividc'], ohlins: ['dh38', 'rxf38', 'rxf36', 'ttxair', 'ttx22'] };
+  const look = bk => { const F = FORKS[bk.fork], R = SHOCKS[bk.shock], l = b => LK[b] || LK.fox; return [F.d || l(F.b)[bk.type === 'dh' ? 0 : bk.type === 'trail' ? 2 : 1], R.d || l(R.b)[R.coil ? 4 : 3]]; };
 
   // Basis: Tabellenwerte für Gewicht, Federweg und Radtyp; gemessener Sag korrigiert den Druck
   function base(bk) {
@@ -263,9 +268,13 @@ const ENG = (() => {
     for (const n in now) if (!old[n]) add(now[n], n);
     for (const n in old) if (!now[n]) add(old[n], 'nicht mehr: ' + n, -1);
     const bal = BAL[c.bal]; if (bal) add(bal[1], bal[0]);
+    for (const e of ['f', 'r']) { const n = c['d' + e], w = e === 'f' ? ' (vorn)' : ' (hinten)'; if (n === 1) add({ [e + 'p']: 1.5, [e + 'h']: -.5 }, 'einmal durchgeschlagen' + w); if (n === 2) add({ [e + 'p']: 3, [e + 'h']: -1, [e + 't']: 1 }, 'mehrmals durchgeschlagen' + w); }
     for (const t of c.sym || []) if (SYM[t]) add(SYM[t][1], SYM[t][0] + (t[0] === 'f' ? ' (vorn)' : ' (hinten)'));
     const U = units(bk); for (const e of ['f', 'r']) if (!U[e].adj.hsc && U[e].adj.lsc && sum[e + 'h']) { sum[e + 'l'] = (sum[e + 'l'] || 0) + sum[e + 'h'] * .5; why[e + 'l'] = [...(why[e + 'l'] || []), ...why[e + 'h']]; } // nur eine Druckstufe: sie übernimmt beides
-    const s = { ...ref }, reasons = {};
+    const s = { ...ref }, reasons = {}, r0 = ref; ref = { ...ref };
+    // Gemessener Sag: Druck oder Feder auf die Mitte des Ziels bringen, wenn er daneben liegt
+    for (const e of ['f', 'r']) { const m = c['s' + e], u = U[e]; if (!m || !(m.mm > 0) || !(m.v > 0)) continue; const pc = m.mm / (e === 'f' ? bk.f : bk.stroke) * 100; if (pc >= u.sag[0] - .5 && pc <= u.sag[1] + .5) continue;
+      ref[e + 'p'] = base({ ...bk, cal: { [e + 'v']: m.v, [e + 'mm']: m.mm } }).s[e + 'p']; (why[e + 'p'] = why[e + 'p'] || []).push([`Sag ${Math.round(pc)} % statt ${u.sag[0]} bis ${u.sag[1]} %`, ref[e + 'p'] - r0[e + 'p']]); sum[e + 'p'] = sum[e + 'p'] || 1e-9; }
     for (const p of params(bk)) {
       let d = sum[p.id]; if (!d) continue;
       if (p.id === 'fp' || p.id === 'rp') d = ref[p.id] * clamp(d, -10, 10) / 100;
@@ -273,7 +282,7 @@ const ENG = (() => {
       else if (p.id === 'ft' || p.id === 'rt') d = clamp(d, -1, 1);
       const off = p.u === 'lb/in' || p.u === 'N/mm' ? p.min : 0;
       const v = +clamp(rnd(ref[p.id] + d - off, p.st) + off, p.min, p.max).toFixed(2);
-      if (Math.abs(v - ref[p.id]) > 1e-6) { s[p.id] = v; reasons[p.id] = why[p.id].filter(x => Math.sign(x[1]) === Math.sign(v - ref[p.id])).map(x => x[0]); }
+      if (Math.abs(v - r0[p.id]) > 1e-6) { s[p.id] = v; reasons[p.id] = why[p.id].filter(x => Math.sign(x[1]) === Math.sign(v - r0[p.id])).map(x => x[0]); }
     }
     return { s, reasons };
   }
@@ -301,6 +310,6 @@ const ENG = (() => {
 
   // Druck beim Aufpumpen, damit er bei Streckentemperatur stimmt (ideales Gas)
   const fill = (psi, tFill, tTrail) => (psi + 14.7) * (tFill + 273.15) / (tTrail + 273.15) - 14.7;
-  return { FORKS, SHOCKS, TYPES, COND, TERR, BAL, SYM, PADS, adjOf, SRC, base, recommend, params, springs, sag, damper, fill, units, stroke, isE };
+  return { FORKS, SHOCKS, TYPES, COND, TERR, BAL, SYM, PADS, adjOf, SRC, base, recommend, params, springs, sag, damper, fill, units, look, stroke, isE };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
