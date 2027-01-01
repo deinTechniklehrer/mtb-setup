@@ -63,9 +63,9 @@ ${C(c, R - 50, 'fill="none" stroke="#2c3336" stroke-width="3"')}${C(c, rim + 7, 
     const out = 'stroke="#0b0e0f" stroke-width="2"', hd = D.head ? 'sh' : 'bk'; let o = `<defs>${cyl('st', ...D.tube)}${cyl('ss', ...(D.shaft || D.tube))}${cyl('sh', ...(D.head || BL))}${cyl('so', ...(D.rnd || BL))}</defs>`;
     o += R(0, 206, 30, 32, D.head ? 'url(#st)' : 'url(#bk)', 5, out);
     if (D.coil) {
-      const n = 7, a = 56, b = 196, h = (b - a) / n; let bk = '', ft = ''; for (let i = 0; i < n; i++) { const y = a + i * h; ft += `M-39 ${f1(y)}Q0 ${f1(y + h * .72)} 39 ${f1(y + h * .5)}`; if (i < n - 1) bk += `M39 ${f1(y + h * .5)}L-39 ${f1(y + h)}`; }
-      o += `<path d="${bk}" stroke="${D.coil[1]}" stroke-width="11" stroke-linecap="round" fill="none"/>` + R(0, 120, 17, 90, 'url(#ss)', 2, out) + R(0, 30, 44, 112, 'url(#st)', 5, out) + (D.head ? R(0, 96, 45, 30, '#1b2123', 2) : '') + R(0, 198, 84, 11, D.head ? 'url(#st)' : 'url(#bk)', 4, out);
-      o += `<path d="${ft}" stroke="#0009" stroke-width="17" stroke-linecap="round" fill="none"/><path d="${ft}" stroke="${D.coil[0]}" stroke-width="12.500" stroke-linecap="round" fill="none"/><path d="${ft}" stroke="#fff" stroke-width="2.600" opacity=".5" stroke-linecap="round" fill="none" transform="translate(-1 -3)"/>` + R(0, 44, 86, 11, D.head ? 'url(#st)' : 'url(#bk)', 4, out);
+      const n = 7, a = 56, b = 196, h = (b - a) / n; let bk = '', ft = ''; for (let i = 0; i < n; i++) { const y = a + i * h; ft += `M-26 ${f1(y)}Q0 ${f1(y + h * .66)} 26 ${f1(y + h * .5)}`; if (i < n - 1) bk += `M26 ${f1(y + h * .5)}L-26 ${f1(y + h)}`; }
+      o += `<path d="${bk}" stroke="${D.coil[1]}" stroke-width="6" stroke-linecap="round" fill="none"/>` + R(0, 120, 13, 90, 'url(#ss)', 2, out) + R(0, 30, 34, 104, 'url(#st)', 5, out) + (D.head ? R(0, 92, 35, 26, '#1b2123', 2) : '') + R(0, 198, 62, 9, D.head ? 'url(#st)' : 'url(#bk)', 4, out);
+      o += `<path d="${ft}" stroke="#000a" stroke-width="10" stroke-linecap="round" fill="none"/><path d="${ft}" stroke="${D.coil[0]}" stroke-width="7.200" stroke-linecap="round" fill="none"/><path d="${ft}" stroke="#fff" stroke-width="1.500" opacity=".5" stroke-linecap="round" fill="none" transform="translate(-.5 -1.7)"/>` + R(0, 44, 62, 9, D.head ? 'url(#st)' : 'url(#bk)', 4, out);
     } else {
       const [a, b, w] = D.can, h = b - a;
       o += D.up ? R(0, b - 8, 31, 222 - b, 'url(#st)', 3, out) : R(0, 22, 40, a - 8, 'url(#st)', 3, out);
