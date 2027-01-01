@@ -54,7 +54,7 @@ sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.'
 
 // ---------- Rückgängig ----------
 const hist = {}; let hold = null, late = false;
-const busyUI = () => hold || $('dlg').open || $('pd').open || document.activeElement?.matches('input');
+const busyUI = () => hold || $('dlg').open || $('pd').open || $('hi').open || document.activeElement?.matches('input');
 const mark = () => { const b = bike(), h = hist[b.id] = hist[b.id] || [], j = JSON.stringify(b); if (h[h.length - 1] !== j) h.push(j); if (h.length > 60) h.shift(); };
 let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mt); mt = setTimeout(() => $('msg').classList.remove('on'), 2200); };
 
@@ -210,7 +210,7 @@ function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs
 const bkInfo = () => { const t = S.ui.bk; $('bkd').textContent = t ? 'Zuletzt gesichert: ' + new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr' : 'Noch nicht als Datei gesichert.'; };
 $('exp').addEventListener('click', async () => {
   const bikes = S.bikes.filter(b => !b.sample); if (!bikes.length) { msg('Noch nichts zu sichern. Leg erst ein Rad an oder trag etwas ein.'); return; }
-  const d = new Date(), z = n => String(n).padStart(2, '0'), name = `koubana-klicks_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`, blob = new Blob([JSON.stringify({ app: 'fahrwerk-setup', v: 1, date: d.toISOString(), bikes }, null, 1)], { type: 'application/json' });
+  const d = new Date(), z = n => String(n).padStart(2, '0'), names = bikes.map(b => b.name), nice = s => s.replace(/[äöüÄÖÜß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]).normalize('NFD').replace(/[^a-zA-Z0-9\u0300-\u036f]+/g, '-').replace(/[\u0300-\u036f]/g, '').replace(/^-+|-+$/g, '').slice(0, 30) || 'Rad', name = `koubana-klicks_${names.slice(0, 3).map(nice).join('_')}${names.length > 3 ? '_und-' + (names.length - 3) + '-weitere' : ''}_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`, blob = new Blob([JSON.stringify({ app: 'fahrwerk-setup', v: 1, date: d.toISOString(), raeder: names, bikes }, null, 1)], { type: 'application/json' });
   try {
     if (window.claude?.use) { const dl = await claude.use('downloads'); if (!dl) throw 0; await dl.save({ filename: name, data: blob }); }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -218,12 +218,33 @@ $('exp').addEventListener('click', async () => {
   } catch (e) { msg('Sichern hat nicht geklappt'); }
 });
 $('imp').addEventListener('click', () => $('impf').click());
+// Zusammenführen: Einträge beider Seiten nach Zeit, gleiche nur einmal. Stammdaten vom zuletzt geänderten Rad.
+const ts = x => { if (x.t) return x.t; const m = String(x.date).match(/(\d+)\.(\d+)\.(\d+), (\d+):(\d+)/); return m ? +new Date(m[3], m[2] - 1, m[1], m[4], m[5]) : 0; };
+const low = v => String(v ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), ids = b => [b.id, ...(b.alias || [])];
+const pkey = x => [x.cat, low(x.name), x.rate || '', x.hub || '', x.di || '', x.da || '', x.w || ''].join('|');
+function merge(a, b) { // a = hier, b = aus der Datei
+  if (a.sample) return { ...copyOf(b), id: a.id, alias: [...new Set([...ids(a), ...ids(b)])].filter(x => x !== a.id) };
+  const nb = (b.upd || 0) > (a.upd || 0), M = nb ? b : a, o = { ...copyOf(M), id: a.id, upd: Math.max(a.upd || 0, b.upd || 0) }, al = [...new Set([...ids(a), ...ids(b)])].filter(x => x !== a.id); if (al.length) o.alias = al;
+  const sv = new Map(); for (const x of [...a.saves, ...b.saves]) if (!sv.has(x.id)) sv.set(x.id, x); o.saves = copyOf([...sv.values()]).sort((x, y) => ts(y) - ts(x));
+  const top = o.saves.find(x => fits(o, x)), mine = M.saves.find(x => fits(o, x)); if (top && (!mine || mine.id !== top.id)) o.ov = { ...top.s }; // neuester Eintrag gilt; noch nicht Eingetragenes bleibt nur, wenn es darauf aufbaut
+  const P = a.parts.map(x => ({ ...x })); for (const y of b.parts) { const k = P.findIndex(x => x.id === y.id || pkey(x) === pkey(y)); if (k < 0) P.push({ ...y }); else if ((y.upd || b.upd || 0) > (P[k].upd || a.upd || 0)) P[k] = { ...y, id: P[k].id }; } o.parts = P;
+  return o;
+}
 $('impf').addEventListener('change', async ev => {
-  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; let l = [];
-  try { const j = JSON.parse(await f.text()); if (j.app === 'fahrwerk-setup' && Array.isArray(j.bikes)) l = j.bikes.filter(ok).map(norm); } catch (e) {}
-  if (!l.length) { msg('In dieser Datei sind keine Räder aus Koubana Klicks.'); return; }
-  let neu = 0, akt = 0; for (const b of l) { const i = S.bikes.findIndex(x => x.id === b.id); if (i < 0) { S.bikes.push(b); neu++; } else if ((b.upd || 0) > (S.bikes[i].upd || 0)) { S.bikes[i] = b; delete hist[b.id]; akt++; } else continue; S.gone = S.gone.filter(x => x !== b.id); if (!S.dirty.includes(b.id)) S.dirty.push(b.id); S.ui.sel = b.id; }
-  local(); push(); all_(); msg(neu || akt ? [neu && `${neu} neu`, akt && `${akt} aktualisiert`].filter(Boolean).join(', ') : 'Alles schon auf dem neuesten Stand');
+  const fl = [...ev.target.files]; ev.target.value = ''; if (!fl.length) return; let good = 0, neu = 0, akt = new Set(), ein = 0; const bad = [], first = {};
+  for (const f of fl) {
+    let l = []; try { const j = JSON.parse(await f.text()); if (j.app === 'fahrwerk-setup' && Array.isArray(j.bikes)) l = j.bikes.filter(ok).map(norm); } catch (e) {}
+    if (!l.length) { bad.push(f.name); continue; } good++;
+    for (const b of l) {
+      let i = S.bikes.findIndex(x => ids(x).some(q => ids(b).includes(q))); if (i < 0) i = S.bikes.findIndex(x => !x.sample && x.type === b.type && low(x.name) === low(b.name));
+      if (i < 0) { S.bikes.push(b); neu++; ein += b.saves.length; i = S.bikes.length - 1; }
+      else { const a = S.bikes[i], o = merge(a, b); if (same(a, o)) continue; if (!first[a.id]) { first[a.id] = 1; if (!a.sample) (hist[a.id] = hist[a.id] || []).push(JSON.stringify(a)); } ein += o.saves.length - a.saves.length; S.bikes[i] = o; akt.add(a.id); }
+      const id = S.bikes[i].id; S.gone = S.gone.filter(x => x !== id); if (!S.dirty.includes(id)) S.dirty.push(id); S.ui.sel = id;
+    }
+  }
+  local(); push(); all_();
+  const n = (z, e, m) => `${z} ${z === 1 ? e : m}`, t = (good ? neu || akt.size ? `${n(good, 'Datei', 'Dateien')} zusammengeführt: ${[neu && n(neu, 'Rad neu', 'Räder neu'), akt.size && n(akt.size, 'Rad ergänzt', 'Räder ergänzt'), n(ein, 'Eintrag dazu', 'Einträge dazu')].filter(Boolean).join(', ')}.` : 'Alles schon da, nichts zu ergänzen.' : '') + (bad.length ? ` Keine Räder aus Koubana Klicks in: ${bad.join(', ')}` : '');
+  $('mres').textContent = t.trim(); $('mres').hidden = false; msg(good ? neu || akt.size ? 'Zusammengeführt' : 'Alles schon da' : 'Datei passt nicht');
 });
 bkInfo();
 
@@ -252,7 +273,7 @@ function pform() {
 const pread = () => $('pfs').querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; if (i.type === 'number') { if (i.value === '') delete pe[k]; else pe[k] = +i.value; } else pe[k] = i.value.trim(); });
 $('pfs').addEventListener('input', ev => { if (ev.target.dataset.k !== 'name' || pe.cat !== 'lager') return; const m = STD[(ev.target.value.match(/\d{3,4}/) || [])[0]]; if (m) ['di', 'da', 'w'].forEach((k, i) => $('pfs').querySelector(`[data-k=${k}]`).value = m[i]); });
 $('pc').addEventListener('click', ev => { const c = ev.target.closest('button')?.dataset.pcat; if (c) { pread(); pe.cat = c; pform(); } });
-$('pf_').addEventListener('submit', ev => { ev.preventDefault(); pread(); if (pe.mix === '–') pe.mix = ''; pe.need = pe.need || 0; mark(); const l = bike().parts, i = l.findIndex(x => x.id === pe.id); if (i < 0) l.push(pe); else l[i] = pe; touch(); $('pd').close(); tabs(); light(); msg('Gespeichert'); });
+$('pf_').addEventListener('submit', ev => { ev.preventDefault(); pread(); if (pe.mix === '–') pe.mix = ''; pe.need = pe.need || 0; pe.upd = Date.now(); mark(); const l = bike().parts, i = l.findIndex(x => x.id === pe.id); if (i < 0) l.push(pe); else l[i] = pe; touch(); $('pd').close(); tabs(); light(); msg('Gespeichert'); });
 $('pdel').addEventListener('click', () => { mark(); bike().parts = bike().parts.filter(x => x.id !== pe.id); touch(); $('pd').close(); tabs(); light(); msg('Gelöscht. „Zurück“ holt das Teil wieder.'); });
 $('pcan').addEventListener('click', () => $('pd').close()); $('padd').addEventListener('click', () => partDlg(null));
 
@@ -285,8 +306,8 @@ document.addEventListener('click', ev => {
   else if (d.spr) { mark(); b.ov.rp = +d.spr; sel = 'rp'; touch(); light(); msg('Feder eingebaut. Mit „Eintragen“ gilt sie.'); }
   else if (d.pnew) partDlg(null, d.pnew);
   else if (d.pe) partDlg(b.parts.find(x => x.id === d.pe));
-  else if (d.pq) { const x = b.parts.find(q => q.id === d.pq), v = Math.max(0, x.have + +d.n); if (v !== x.have) { mark(); x.have = v; touch(); tabs(); light(); document.querySelector(`[data-pq="${d.pq}"][data-n="${d.n}"]`)?.focus({ preventScroll: true }); } }
-  else if ('tpl' in d) { mark(); for (const [n, i, a, w, need, pos] of V5) if (!b.parts.some(x => x.cat === 'lager' && x.name === n)) b.parts.push({ id: uid(), cat: 'lager', name: n, di: i, da: a, w, need, pos, have: 0 }); touch(); tabs(); light(); msg('Lagersatz eingetragen. Jetzt noch deinen Bestand.'); }
+  else if (d.pq) { const x = b.parts.find(q => q.id === d.pq), v = Math.max(0, x.have + +d.n); if (v !== x.have) { mark(); x.have = v; x.upd = Date.now(); touch(); tabs(); light(); document.querySelector(`[data-pq="${d.pq}"][data-n="${d.n}"]`)?.focus({ preventScroll: true }); } }
+  else if ('tpl' in d) { mark(); for (const [n, i, a, w, need, pos] of V5) if (!b.parts.some(x => x.cat === 'lager' && x.name === n)) b.parts.push({ id: uid(), cat: 'lager', name: n, di: i, da: a, w, need, pos, have: 0, upd: 1 }); touch(); tabs(); light(); msg('Lagersatz eingetragen. Jetzt noch deinen Bestand.'); }
   else if (d.end) { S.ui.end = d.end; local(); tabs(); document.querySelector(`[data-end=${d.end}]`).focus({ preventScroll: true }); }
   else if (d.go) { const p = C.P.find(x => x.id === d.go); sel = p.id; S.ui.tab = 'set'; S.ui.end = p.w ? 'w' : p.e; local(); tabs(); light(); $('c-' + p.id).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); $('c-' + p.id).querySelector('[data-d="1"], .on, [data-pad]').focus({ preventScroll: true }); }
   else if (d.pad) { mark(); b.ov[d.pad] = C.s[d.pad] === +d.v ? 0 : +d.v; sel = d.pad; touch(); light(); }
@@ -321,7 +342,7 @@ on('undo', 'click', () => { const b = bike(), h = hist[b.id]; if (!h?.length) re
 on('sf', 'submit', ev => {
   ev.preventDefault(); document.activeElement?.dataset?.p && document.activeElement.blur(); calc(); mark(); const b = bike(), s = {}, dt = new Date(); for (const p of C.P) s[p.id] = C.s[p.id];
   const cond = copyOf(b.cond); cond.sym = []; cond.bal = 0; b.cond.sym = []; b.cond.bal = 0; b.ov = { ...s };
-  b.saves.unshift({ id: uid(), name: $('sn').value.trim() || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock });
+  b.saves.unshift({ id: uid(), t: +dt, name: $('sn').value.trim() || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock });
   $('sn').value = ''; $('sn').blur(); touch(); conds(); light(); msg('Eingetragen');
 });
 on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', e === 'f' ? E.FORKS[b.fork].n : E.SHOCKS[b.shock].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); t.push(`Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
@@ -372,6 +393,13 @@ on('bf', 'submit', ev => {
 });
 on('dup', 'click', () => { const b = copyOf(bike()); b.id = uid(); b.name = b.name.slice(0, 34) + ' Kopie'; b.parts = b.parts.map(x => ({ ...x, id: uid(), have: 0 })); S.bikes.push(b); S.ui.sel = b.id; touch(); $('dlg').close(); all_(); });
 on('del', 'click', () => { if ($('del').textContent === 'Löschen') { $('del').textContent = 'Wirklich löschen?'; return; } const b = bike(); if (!b.sample) S.gone.push(b.id); S.dirty = S.dirty.filter(x => x !== b.id); S.bikes = S.bikes.filter(x => x !== b); if (!S.bikes.length) S.bikes = samples().map(x => ({ ...x, id: x.id + uid() })); S.ui.sel = S.bikes[0].id; local(); push(); $('dlg').close(); all_(); });
+
+// ---------- Hinweis beim ersten Start ----------
+document.querySelectorAll('.hi').forEach(x => x.insertAdjacentHTML('afterbegin', ICON(x.dataset.ic)));
+if (window.claude?.use) $('hid').innerHTML = '<b>Deine Daten liegen in deinem Claude-Konto</b> und im Browser. Unter „Verlauf“ kannst du alles als Datei sichern.';
+$('hib').addEventListener('click', () => $('hi').showModal());
+$('hi').addEventListener('close', () => { S.ui.hi = 1; local(); if (late) all_(); });
+if (!S.ui.hi) setTimeout(() => $('hi').showModal(), 0);
 
 const ro = new ResizeObserver(() => { if (S.ui.tab === 'wir' && C.b) charts(); }); ro.observe($('v-wir'));
 all_();
