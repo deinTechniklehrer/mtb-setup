@@ -22,6 +22,7 @@ try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.
 if (!['set', 'heu', 'tst', 'wir', 'tei', 'log'].includes(S.ui.tab)) S.ui.tab = 'set';
 if (!S.ui.ord) { S.bikes = [...S.bikes.filter(b => !b.sample), ...S.bikes.filter(b => b.sample)]; S.ui.ord = 1; } // eigene Räder vor die Beispiele
 S.ui.sel = (S.bikes.find(b => b.tests.some(t => !t.end)) || S.bikes[0]).id; // Start immer mit dem obersten Rad, außer ein Test läuft noch
+const exs = () => S.bikes.filter(b => b.sample || (b.id.startsWith('bsp-') && b.name.startsWith('Beispiel ')));
 const addBike = b => { const i = S.bikes.findIndex(x => x.sample); S.bikes.splice(i < 0 ? S.bikes.length : i, 0, b); };
 const bike = () => S.bikes.find(b => b.id === S.ui.sel) || S.bikes[0];
 const local = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -59,7 +60,7 @@ sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.'
 
 // ---------- Rückgängig ----------
 const hist = {}; let hold = null, late = false;
-const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input');
+const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('xd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input');
 const mark = () => { const b = bike(), h = hist[b.id] = hist[b.id] || [], j = JSON.stringify(b); if (h[h.length - 1] !== j) h.push(j); if (h.length > 60) h.shift(); };
 let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mt); mt = setTimeout(() => $('msg').classList.remove('on'), 2200); };
 
@@ -222,7 +223,7 @@ function tabs() {
   $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
 }
 function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') { const q = S.ui.sub === 'geo'; $('subs').innerHTML = [['teile', 'Anbauteile', 'tool'], ['geo', 'Geo-Daten', 'ruler']].map(([v, n, i]) => `<button type="button" data-sub="${v}" class="${q === (v === 'geo') ? 'on' : ''}" aria-pressed="${q === (v === 'geo')}">${ICON(i)}${n}</button>`).join(''); $('plist').hidden = q; $('padd').hidden = q; $('glist').hidden = !q; q ? geoView() : stock(); } if (typeof testView === 'function') testView(); }
-function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen …</option><option value="*">Räder ordnen und löschen …</option>'; $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
+function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen …</option><option value="*">Räder ordnen und löschen …</option>' + (S.bikes.length > 1 && exs().length ? '<option value="-">Beispiele löschen …</option>' : ''); $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
 let raf = 0; const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; light(); }); };
 function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs').parentNode.getBoundingClientRect().top; if (y < 0) scrollTo({ top: scrollY + y }); }
 
@@ -396,7 +397,7 @@ let drag = false; document.addEventListener('input', ev => {
   if (t.id === 'bal') { if (!drag) { mark(); drag = true; } bike().cond.bal = +t.value; baln(); touch(); soon(); }
   else if ((t.id === 'tp' || t.id === 'tfi') && t.value !== '' && t.validity.valid) { mark(); bike().cond[t.id === 'tp' ? 'temp' : 'fill'] = +t.value; touch(); soon(); }
 }); addEventListener('pointerup', () => drag = false);
-on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } if (v === '*') { e.target.value = C.b.id; mine(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
+on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } if (v === '*') { e.target.value = C.b.id; mine(); return; } if (v === '-') { e.target.value = C.b.id; askEx(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
 on('cmp', 'change', e => { S.ui.cmp = e.target.value; local(); charts(); });
 on('take', 'click', () => { mark(); for (const p of C.P) bike().ov[p.id] = C.rec.s[p.id]; touch(); show('set'); msg('Vorschlag übernommen. Mit „Eintragen“ gilt er.'); });
 on('drop', 'click', () => { mark(); bike().ov = {}; for (const p of C.P) bike().ov[p.id] = C.ls[p.id]; touch(); light(); msg('Wieder auf dem letzten Stand'); });
@@ -519,10 +520,24 @@ function askDel(id) {
 }
 function delBike(id) {
   const b = S.bikes.find(x => x.id === id); if (!b) return; if (!b.sample) S.gone.push(id); S.dirty = S.dirty.filter(x => x !== id); S.bikes = S.bikes.filter(x => x !== b); delete hist[id];
-  if (!S.bikes.length) S.bikes = samples().map(x => ({ ...x, id: x.id + uid() })); if (S.ui.sel === id) S.ui.sel = S.bikes[0].id; local(); push(); if ($('dlg').open) $('dlg').close(); all_(); mlist(); msg(`„${b.name}“ gelöscht`);
+  if (!S.bikes.length) S.bikes = samples().slice(0, 1).map(x => ({ ...x, id: x.id + uid() })); if (S.ui.sel === id) S.ui.sel = S.bikes[0].id; local(); push(); if ($('dlg').open) $('dlg').close(); all_(); mlist(); msg(`„${b.name}“ gelöscht`);
 }
 on('cdn', 'click', () => $('cd').close()); on('cdy', 'click', () => { $('cd').close(); delBike(delId); });
-const mlist = () => { $('mbl').innerHTML = S.bikes.map((b, i) => `<div class="mbr" data-id="${esc(b.id)}"><button type="button" class="hg" aria-label="${esc(b.name)} verschieben, Platz ${i + 1} von ${S.bikes.length}, Pfeiltasten hoch und runter"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7" cy="4" r="1.7"/><circle cx="13" cy="4" r="1.7"/><circle cx="7" cy="10" r="1.7"/><circle cx="13" cy="10" r="1.7"/><circle cx="7" cy="16" r="1.7"/><circle cx="13" cy="16" r="1.7"/></svg></button><button type="button" class="nm_"><b>${esc(b.name)}</b><small>${E.TYPES[b.type].n}${i ? '' : ', öffnet beim Start'}</small></button><button type="button" class="rm" aria-label="${esc(b.name)} löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>`).join(''); };
+// Beispiele auf einmal löschen: unveränderte sofort, geänderte nur mit Haken
+function askEx() {
+  const l = exs(), neu = l.filter(b => b.sample), alt = l.filter(b => !b.sample); if (!l.length) return;
+  $('xdp').textContent = neu.length ? `${neu.length === 1 ? 'Dieses Beispielrad wird' : `Diese ${neu.length} Beispielräder werden`} gelöscht: ${neu.map(b => b.name.replace(/^Beispiel /, '')).join(', ')}. Deine eigenen Räder bleiben.` : 'Deine eigenen Räder bleiben.';
+  $('xdl').innerHTML = alt.length ? `<p class="s" style="margin:14px 0 8px">Hier hast du schon etwas geändert oder eingetragen. Ohne Haken bleiben sie stehen, mit Haken sind auch die Einträge endgültig weg.</p>` + alt.map(b => `<label class="xr"><input type="checkbox" value="${esc(b.id)}"><span><b>${esc(b.name)}</b><small>${b.saves.length ? `${b.saves.length} ${b.saves.length === 1 ? 'Eintrag' : 'Einträge'} im Verlauf` : 'geändert, noch nichts eingetragen'}</small></span></label>`).join('') : '';
+  exUI(); $('xd').showModal(); $('xdn').focus();
+}
+const exSel = () => { const c = [...$('xdl').querySelectorAll('input:checked')].map(x => x.value); let d = S.bikes.filter(b => b.sample || c.includes(b.id)), k = null; if (d.length === S.bikes.length) { k = d.find(b => b.sample) || d[0]; d = d.filter(b => b !== k); } return [d, k]; };
+const exUI = () => { const [d, k] = exSel(); $('xdk').textContent = k ? `Ein Rad braucht die App immer. „${k.name}“ bleibt deshalb stehen, bis du ein eigenes angelegt hast.` : ''; $('xdy').disabled = !d.length; $('xdy').textContent = d.length ? `${d.length} ${d.length === 1 ? 'Rad' : 'Räder'} löschen` : 'Löschen'; };
+on('xdl', 'change', exUI); on('xdn', 'click', () => $('xd').close()); on('mbx', 'click', askEx);
+on('xdy', 'click', () => {
+  const [d] = exSel(); $('xd').close(); if (!d.length) return; for (const b of d) { if (!b.sample) S.gone.push(b.id); delete hist[b.id]; } const id = d.map(b => b.id);
+  S.dirty = S.dirty.filter(x => !id.includes(x)); S.bikes = S.bikes.filter(b => !id.includes(b.id)); if (id.includes(S.ui.sel)) S.ui.sel = S.bikes[0].id; local(); push(); all_(); mlist(); msg(d.length === 1 ? '1 Beispielrad gelöscht' : `${d.length} Beispielräder gelöscht`);
+});
+const mlist = () => { $('mbx').hidden = S.bikes.length < 2 || !exs().length; $('mbl').innerHTML = S.bikes.map((b, i) => `<div class="mbr" data-id="${esc(b.id)}"><button type="button" class="hg" aria-label="${esc(b.name)} verschieben, Platz ${i + 1} von ${S.bikes.length}, Pfeiltasten hoch und runter"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7" cy="4" r="1.7"/><circle cx="13" cy="4" r="1.7"/><circle cx="7" cy="10" r="1.7"/><circle cx="13" cy="10" r="1.7"/><circle cx="7" cy="16" r="1.7"/><circle cx="13" cy="16" r="1.7"/></svg></button><button type="button" class="nm_"><b>${esc(b.name)}</b><small>${E.TYPES[b.type].n}${i ? '' : ', öffnet beim Start'}</small></button><button type="button" class="rm" aria-label="${esc(b.name)} löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>`).join(''); };
 const mine = () => { mlist(); $('mb').showModal(); $('mb').scrollTop = 0; };
 $('mine').innerHTML = ICON('bike'); on('mine', 'click', mine); on('mbc', 'click', () => $('mb').close()); on('mbn', 'click', () => { $('mb').close(); fresh(); });
 const mord = () => { const o = [...$('mbl').children].map(x => x.dataset.id); S.bikes.sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id)); local(); all_(); mlist(); };
