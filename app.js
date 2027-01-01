@@ -403,6 +403,15 @@ on('bf', 'submit', ev => {
 on('dup', 'click', () => { const b = copyOf(bike()); b.id = uid(); b.name = b.name.slice(0, 34) + ' Kopie'; b.parts = b.parts.map(x => ({ ...x, id: uid(), have: 0 })); S.bikes.push(b); S.ui.sel = b.id; touch(); $('dlg').close(); all_(); });
 on('del', 'click', () => { if ($('del').textContent === 'Löschen') { $('del').textContent = 'Wirklich löschen?'; return; } const b = bike(); if (!b.sample) S.gone.push(b.id); S.dirty = S.dirty.filter(x => x !== b.id); S.bikes = S.bikes.filter(x => x !== b); if (!S.bikes.length) S.bikes = samples().map(x => ({ ...x, id: x.id + uid() })); S.ui.sel = S.bikes[0].id; local(); push(); $('dlg').close(); all_(); });
 
+// ---------- Hell und Dunkel, Dunkel ist Standard ----------
+function theme() {
+  const l = S.ui.th === 'light', b = $('th'); if (l) document.documentElement.dataset.th = 'light'; else delete document.documentElement.dataset.th;
+  b.innerHTML = ICON(l ? 'moon' : 'sun'); b.title = l ? 'Dunkel' : 'Hell'; b.setAttribute('aria-label', l ? 'Auf Dunkel umschalten' : 'Auf Hell umschalten');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', l ? '#eef1f2' : '#0f1315');
+}
+$('th').addEventListener('click', () => { S.ui.th = S.ui.th === 'light' ? 'dark' : 'light'; local(); theme(); });
+theme();
+
 // ---------- Hinweis beim ersten Start ----------
 document.querySelectorAll('.hi').forEach(x => x.insertAdjacentHTML('afterbegin', ICON(x.dataset.ic)));
 if (window.claude?.use) $('hid').innerHTML = '<b>Deine Daten liegen in deinem Claude-Konto</b> und im Browser. Unter „Verlauf“ kannst du alles als Datei sichern.';

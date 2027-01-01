@@ -1,5 +1,5 @@
 // Offline-Speicher: erst aus dem Gerät, neue Fassung lädt im Hintergrund
-const V='mtb-setup-0242b2e85e',F=["index.html", "impressum.html", "datenschutz.html", "app.js", "engine.js", "bike.js", "icons.js", "archivo.woff2", "blackops.woff2", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const V='mtb-setup-9c4af516c7',F=["index.html", "impressum.html", "datenschutz.html", "app.js", "engine.js", "bike.js", "icons.js", "archivo.woff2", "blackops.woff2", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(['./',...F].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mtb-setup-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method==='POST'&&new URL(e.request.url).pathname.endsWith('/teilen')){e.respondWith((async()=>{const c=await caches.open('koubana-geteilt');for(const k of await c.keys())await c.delete(k);let i=0;for(const f of (await e.request.formData()).getAll('dateien'))if(f.name!==undefined)await c.put('geteilt-'+i++,new Response(f,{headers:{'x-name':encodeURIComponent(f.name)}}));return Response.redirect('./?geteilt=1',303)})());return}
