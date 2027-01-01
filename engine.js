@@ -36,6 +36,45 @@ const ENG = (() => {
     dh38: ['Öhlins DH38 m.2, Owner’s Manual', 'https://www.ohlins.com/storage/473F6D580AA6A24E329046E243BB3A4E426453D6153E26F76B083077DDE23BD4/dffc3b2189fb43669fde42694b6696f8/pdf/media/fa68fb86b1524d07af8d19d13dd78de2/07258-20_0%20OM_DH38%20m.2.pdf'],
     ttx: ['Öhlins TTX22m.2, Owner’s Manual', 'https://www.ohlins.com/storage/136B69C71F77624D297FA4A78CC2EFA72F2885F0B5F9F1671B017FA1F26B4628/4217d1ac8ed14007a7b8af264e3b26b4/pdf/media/a8594530ef154028969147dcb58ec9b5/Owners%20manual%20TTX22m.2.pdf'],
     ttxa: ['Öhlins TTX Air m.2, Owner’s Manual', 'https://www.ohlins.com/storage/88B2D61904EC2D48D50F7C0CC355B80585740D1E41598B52914FA10AFEEF1DA1/c62a06528c61492487528f91d42f2e82/pdf/media/46d48fd1283a41c584741bbf1a31044e/OM_TTX_Air_m.2.pdf'],
+    piv: ['Pivot, Suspension Setup Guide Oktober 2024', 'https://portal.pivotcycles.com/portalimages/TechSpec/3.OCT.2024%20Suspension%20Setup%20Guide%20EN-DE-ES.pdf'],
+    g2: ['Fox 36 und 38, Owner’s Manual 2023 (GRIP2, GRIP)', 'https://tech.ridefox.com/bike/owners-manuals/2830/fork--2023-36mm-or-38mm'],
+    f34: ['Fox 32 und 34, Owner’s Manual 2025', 'https://tech.ridefox.com/bike/owners-manuals/2978/fork--2025-32mm--or-34mm-(including-step-cast-and-taper-cast)'],
+    rs23: ['RockShox, Gabeltabelle 2023 (Kopie bei Velodrop)', 'https://velodrop.com/wp-content/uploads/2024/11/2023-rockshox-fork-chart.pdf'],
+    rs25: ['RockShox, Gabeltabelle 2025 (Kopie bei Velodrop)', 'https://velodrop.com/wp-content/uploads/2024/11/2025-rockshox-fork-chart.pdf'],
+    c21: ['Singletrack-Forum, gezählte Klicks Charger 2.1', 'https://singletrackworld.com/forum/bike-forum/charger-2-1-rc2-clicks/'],
+    rsdh: ['RockShox, Downhill Suspension Welcome Guide', 'https://www.sram.com/de/rockshox/learn/downhill-suspension-welcome-guide'],
+    rx36: ['Öhlins RXF36 m.3, Owner’s Manual', 'https://ohlins.com/storage/5AE83FB930CA36F45700C32CCF7A91A96A7798B3D1C60B1AB10761D262BBE26B/24e7fcb03154439ea9ae0b6150bcede7/pdf/media/751e4a2b1cc24d338664758d74947fe0/Owner%27s%20manual%20RXF36m.3.pdf'],
+    br36: ['BikeRadar, Test Öhlins RXF36 m.2', 'https://www.bikeradar.com/reviews/components/forks/suspension-forks/ohlins-rxf36-m-2-review'],
+    br38: ['BikeRadar, Test Öhlins RXF38 m.2', 'https://www.bikeradar.com/reviews/components/forks/suspension-forks/ohlins-rxf38-m-2-suspension-fork-review'],
+    mz58: ['Marzocchi Bomber 58, Tuning Guide', 'https://cdn.shopify.com/s/files/1/0252/8700/0144/files/Bomber_58_TuningGuide-revA.pdf'],
+    mzz1: ['Marzocchi Bomber Z1, Owner’s Guide (605-00-311)', 'https://cdn.shopify.com/s/files/1/0618/4989/5143/files/605-00-311_REV_B_-_Marzocchi_BOMBER_Z1_Owners_Guide.pdf'],
+    mzair: ['Marzocchi Bomber Air, Owner’s Guide 2022', 'https://cdn.shopify.com/s/files/1/1640/5435/files/605-00-269_REV_A_2022_Marzocchi_Bomber_Air_Shock_Owner_s_Guide_Rev_A_FINAL.pdf'],
+    mzcr: ['MTB-Mag, Test Marzocchi Bomber CR', 'https://www.mtb-mag.com/en/tested-marzocchi-bomber-cr/'],
+    mez: ['Manitou Mezzer Pro, Set-up Guide', 'https://hayesbicycle.zendesk.com/hc/en-us/article_attachments/360056778633'],
+    dor: ['Manitou Dorado, Set-up Guide 2021', 'https://hayesbicycle.zendesk.com/hc/en-us/article_attachments/4404709083799'],
+    mara: ['Manitou Mara Pro, Set-up Guides 2020 und 2024', 'https://hayesbicycle.zendesk.com/hc/en-us/article_attachments/28476110600727'],
+    dvo: ['DVO Onyx 38, Setup Guide', 'https://gasgas.com/landing/downloads/manuals/DVO-WP%20Onyx38_Setup_Guide.pdf'],
+    dvob: ['BikeRadar, Test DVO Onyx SC D1', 'https://www.bikeradar.com/reviews/components/forks/suspension-forks/dvo-onyx-sc-d1-suspension-fork-review'],
+    dvol: ['The Loam Wolf, Test DVO Onyx 38 D1 SL', 'https://theloamwolf.com/2024/07/14/review-dvo-onyx-d1-38-sl-fork/embed/'],
+    jade: ['DVO Jade X, Setup Guide', 'https://gasgas.com/landing/downloads/manuals/DVO-Jade-X-WP-Setup_Guide.pdf'],
+    topz: ['Pinkbike, Test DVO Topaz X', 'https://www.pinkbike.com/news/review-dvo-topaz-x-shock-week-2023.html'],
+    era: ['Pinkbike, Test EXT Era V2.1', 'https://www.pinkbike.com/news/review-ext-era-v21-fork.html/'],
+    sto: ['MTB-Mag, Test EXT Storia Lok V3', 'https://www.mtb-mag.com/en/tested-ext-storia-lok-v3/'],
+    extn: ['EXT V3s für Nukeproof, Quickstart', 'https://media.chainreactioncycles.com/is/content/ChainReactionCycles/Catalogue/Press%20reviews%20%26%20additional%20content/Nukeproof/EXT-V3s-x-Nukeproof-quickstart.pdf'],
+    helm: ['Pinkbike, Test Cane Creek Helm MKII', 'https://www.pinkbike.com/news/review-cane-creek-helm-mkii-2020.html'],
+    kit: ['Cane Creek, Kitsuma: Skala statt Klicks', 'https://www.canecreek.com/pages/shock-range-explained'],
+    selv: ['BikeRadar, Test Formula Selva R', 'https://www.bikeradar.com/reviews/components/forks/suspension-forks/formula-selva-r-suspension-fork-review'],
+    mod: ['Singletracks, Test Formula Mod', 'https://www.singletracks.com/mtb-gear/gainful-grip-with-the-mod-mtb-coil-shock-from-formula-review/'],
+    raaw: ['RAAW, Formula Mod am Jibb', 'https://support.raawmtb.com/article/111-formula-mod-jibb-setup-guide'],
+    rux: ['SR Suntour RUX38, Setup Guide', 'https://www.srsuntour.com/fileadmin/user_upload/Rux38_Setup_Guide/SRSUNTOUR-RUX38-Setup-Guide.pdf'],
+    fx: ['Forbidden, Druid V2 mit Fox Float X', 'https://forbiddenbike.com/wp-content/uploads/2023/05/ForbiddenBikeCo_DruidV2_FloatX_ShockSetup-with-KG.pdf'],
+    fxb: ['Blister, Test Fox Float X', 'https://blisterreview.com/gear-reviews/2022-fox-float-x-shock'],
+    dhxb: ['BikeRadar, Test Fox DHX', 'https://bikeradar.com/reviews/components/rear-shocks/fox-dhx-factory-rear-shock-review'],
+    sd23: ['RockShox, Zugstufenklicks Super Deluxe ab 2023', 'https://support.rockshox.com/hc/en-us/articles/6012267863835-How-many-clicks-of-Rebound-does-the-MY23-RockShox-Super-Deluxe-have'],
+    rc2t: ['RockShox, RC2T-Dämpfung', 'https://sram.com/de/rockshox/rockshox-technology/rc2t'],
+    sdf: ['Forbidden, Druid V2 mit Super Deluxe Ultimate', 'https://forbiddenbike.com/wp-content/uploads/2023/05/ForbiddenBikeCo_DruidV2_RSSuperDeluxe_ShockSetUp-with-KG.pdf'],
+    sdco: ['Singletrack-Forum, Auskunft SRAM zum Super Deluxe Coil', 'https://singletrackworld.com/forum/bike-forum/rockshox-superdeluxe-rct-coil-shock-rebound-clicks/'],
+    vivb: ['BikeRadar, Test RockShox Vivid Ultimate', 'https://www.bikeradar.com/reviews/components/rear-shocks/rockshox-vivid-ultimate-review'],
   };
 
   // Versteller: max = Klickbereich des Reglers, base(w, rate) = Start ab ganz geschlossen
@@ -56,31 +95,31 @@ const ENG = (() => {
 
   // tok(t,e) = [ab Werk, Maximum]; q: h Hersteller, r Radhersteller, m Mittelstellung/Schätzung
   const FORKS = {
-    fox40: { b: 'fox', d: 'fox40', n: 'Fox 40 GRIP2 / GRIP X2 (2021 bis 2025)', tr: [190, 203], psi: f40p(), max: 120, sag: [15, 20], tok: t => t < 197 ? [3, 7] : [2, 5],
+    fox40: { b: 'fox', d: 'fox40', cq: 't', n: 'Fox 40 GRIP2 / GRIP X2 (2021 bis 2025)', tr: [190, 203], psi: f40p(), max: 120, sag: [15, 20], tok: t => t < 197 ? [3, 7] : [2, 5],
       adj: { lsc: A(18, flat(10)), hsc: A(8, flat(5)), lsr: A(16, f40R), hsr: A(10, f40R) }, src: ['fox40', 'grip'], q: 'h' },
-    fox38: { b: 'fox', d: 'fox38', n: 'Fox 38 GRIP X2', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
+    fox38: { b: 'fox', d: 'fox38', cq: 't', n: 'Fox 38 GRIP X2', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
       adj: { lsc: A(18, flat(10)), hsc: A(8, flat(5)), lsr: A(16, g2L), hsr: A(8, g2H) }, src: ['fox38', 'grip'], q: 'h' },
-    fox38x: { b: 'fox', d: 'fox38', n: 'Fox 38 GRIP X', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
+    fox38x: { b: 'fox', d: 'fox38', cq: 't', n: 'Fox 38 GRIP X', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: (t, e) => t > 175 ? [e ? 2 : 1, 4] : t > 165 ? [e ? 2 : 1, 5] : [e ? 3 : 2, 6],
       adj: { lsc: A(16, flat(5)), hsc: A(15, flat(5)), lsr: A(17, gxR) }, src: ['fox38', 'grip'], q: 'h' },
-    fox36: { b: 'fox', d: 'fox36', n: 'Fox 36 GRIP X2', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
+    fox36: { b: 'fox', d: 'fox36', cq: 't', n: 'Fox 36 GRIP X2', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
       adj: { lsc: A(18, flat(10)), hsc: A(8, flat(5)), lsr: A(16, g2L), hsr: A(8, g2H) }, src: ['fox36', 'grip'], q: 'h' },
-    fox36x: { b: 'fox', d: 'fox36', n: 'Fox 36 GRIP X', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
+    fox36x: { b: 'fox', d: 'fox36', cq: 't', n: 'Fox 36 GRIP X', tr: [140, 160], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: (t, e) => t < 145 ? [4, 8] : t < 155 ? [e ? 4 : 2, 7] : [e ? 3 : 1, 6],
       adj: { lsc: A(16, flat(5)), hsc: A(15, flat(5)), lsr: A(17, gxR) }, src: ['fox36', 'grip'], q: 'h' },
-    boxxer: { b: 'rockshox', d: 'boxxer', mark: 1, n: 'RockShox BoXXer Ultimate (ab 2024)', tr: [180, 200], psi: (w, t) => bx(w) * (1 + (200 - t) * .004), max: 300, sag: [15, 20], tok: () => [0, 6],
+    boxxer: { b: 'rockshox', d: 'boxxer', cq: 'h', mark: 1, n: 'RockShox BoXXer Ultimate (ab 2024)', tr: [180, 200], psi: (w, t) => bx(w) * (1 + (200 - t) * .004), max: 300, sag: [15, 20], tok: () => [0, 6],
       adj: { lsc: A(14, flat(7)), hsc: A(4, flat(2)), lsr: A(18, tab(KG5, [15, 14, 13, 11, 10, 10, 9, 9, 8, 7, 7, 6, 6])) }, src: ['com', 'ch3', 'range', 'knob'], q: 'r', note: 'Drucktabelle von Commencal für 200 mm; kürzere Federwege sind umgerechnet.' },
-    zeb: { b: 'rockshox', d: 'zeb', mark: 1, n: 'RockShox ZEB (Modell 2026)', tr: [150, 190], psi: (w, t) => tab(MON, seq(55, 4, 16))(w) + (180 - t) * .4, max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : [1, 5],
+    zeb: { b: 'rockshox', d: 'zeb', cq: 'h', mark: 1, n: 'RockShox ZEB Ultimate (ab 2023)', tr: [150, 190], psi: (w, t) => tab(MON, seq(55, 4, 16))(w) + (180 - t) * .4, max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : [1, 5],
       adj: { lsc: A(14, flat(7)), hsc: A(4, flat(2)), lsr: A(18, rsLsr) }, src: ['monR', 'ch3', 'range', 'knob', 'rs22'], q: 'r', note: 'Drucktabelle von Mondraker für 180 mm; andere Federwege, Tokens und Maximaldruck nach der Tabelle von 2022.' },
-    zeb22: { b: 'rockshox', d: 'zeb22', n: 'RockShox ZEB Ultimate (Modell 2022)', tr: [150, 190], psi: (w, t) => near(zeb22, t < 165 ? 160 : t > 185 ? 190 : 180)(w), max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : t > 155 ? [1, 5] : [2, 5],
-      adj: { lsc: A(15, flat(7)), hsc: A(5, flat(2)), lsr: A(18, rsLsr) }, src: ['rs22'], q: 'h', note: 'Druck vom Hersteller, Klicks als Mittelstellung und Zugstufe wie ZEB 2026.' },
-    lyrik22: { b: 'rockshox', d: 'lyrik', n: 'RockShox Lyrik Ultimate (Modell 2022)', tr: [140, 160], psi: (w, t) => near(lyr22, t < 145 ? 140 : 160)(w), max: 163, sag: [15, 20], tok: t => t < 145 ? [1, 5] : [0, 5],
-      adj: { lsc: A(15, flat(7)), hsc: A(5, flat(2)), lsr: A(18, rsLsr) }, src: ['rs22'], q: 'h', note: 'Druck vom Hersteller, Klicks als Mittelstellung und Zugstufe wie ZEB 2026.' },
-    rxf38: { b: 'ohlins', d: 'rxf38', n: 'Öhlins RXF38 m.3 Air', tr: [160, 180], psi: tab([55, 65, 75, 85, 95, 105, 115], [75, 85, 95, 105, 115, 125, 135]), max: 200, sag: [10, 15], ramp: tab([55, 65, 75, 85, 95, 105, 115], [165, 175, 185, 195, 205, 215, 225]),
+    zeb22: { b: 'rockshox', d: 'zeb22', cq: 't', n: 'RockShox ZEB Ultimate (2021 bis 2022)', tr: [150, 190], psi: (w, t) => near(zeb22, t < 165 ? 160 : t > 185 ? 190 : 180)(w), max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : t > 155 ? [1, 5] : [2, 5],
+      adj: { lsc: A(17, flat(9)), hsc: A(4, flat(2)), lsr: A(18, rsLsr) }, src: ['rs22', 'c21'], q: 'h', note: 'Druck von RockShox. Die Druckstufenklicks sind im Forum gezählt (4 und 17, ein anderer nennt 5 und 20).' },
+    lyrik22: { b: 'rockshox', d: 'lyrik', cq: 't', n: 'RockShox Lyrik Ultimate (2021 bis 2022)', tr: [140, 160], psi: (w, t) => near(lyr22, t < 145 ? 140 : 160)(w), max: 163, sag: [15, 20], tok: t => t < 145 ? [1, 5] : [0, 5],
+      adj: { lsc: A(17, flat(9)), hsc: A(4, flat(2)), lsr: A(18, rsLsr) }, src: ['rs22', 'c21'], q: 'h', note: 'Druck von RockShox. Die Druckstufenklicks sind im Forum gezählt (4 und 17, ein anderer nennt 5 und 20).' },
+    rxf38: { b: 'ohlins', d: 'rxf38', cq: 'r', n: 'Öhlins RXF38 m.3 Air', tr: [160, 180], psi: tab([55, 65, 75, 85, 95, 105, 115], [75, 85, 95, 105, 115, 125, 135]), max: 200, sag: [10, 15], ramp: tab([55, 65, 75, 85, 95, 105, 115], [165, 175, 185, 195, 205, 215, 225]),
       adj: { lsc: A(15, ohC), hsc: A(4, tab([56, 90, 94, 115], [4, 4, 3, 3])), lsr: A(15, ohC) }, src: ['rxf', 'monX'], q: 'h', note: 'Drücke von Öhlins, Klicks aus der Tabelle von Mondraker. Deren Spalten sind nicht beschriftet, die Zuordnung ist unsere.' },
-    dh38: { b: 'ohlins', d: 'dh38', n: 'Öhlins DH38 Air', tr: [180, 200], psi: w => 110 + (w - 75), max: 200, sag: [20, 25], ramp: w => 212 + (w - 75),
+    dh38: { b: 'ohlins', d: 'dh38', cq: 'm', n: 'Öhlins DH38 Air', tr: [180, 200], psi: w => 110 + (w - 75), max: 200, sag: [20, 25], ramp: w => 212 + (w - 75),
       adj: { lsc: A(15, flat(8)), hsc: A(4, flat(3)), lsr: A(15, flat(7)) }, src: ['dh38'], q: 'm', note: 'Öhlins nennt im Handbuch keine Drucktabelle. Der Druck ist aus einem Testwert (75 kg, 110/212 psi) hochgerechnet. Prüf ihn unbedingt über den Sag.' },
-    rxf38c: { b: 'ohlins', d: 'rxf38', n: 'Öhlins RXF38 m.3 Coil', tr: [160, 180], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
+    rxf38c: { b: 'ohlins', d: 'rxf38', cq: 'r', n: 'Öhlins RXF38 m.3 Coil', tr: [160, 180], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
       adj: { lsc: A(15, ohC), hsc: A(4, flat(3)), lsr: A(15, ohC) }, src: ['rxf', 'monX'], q: 'h', note: 'Federhärte von Öhlins, Klicks wie bei der Luftversion.' },
-    dh38c: { b: 'ohlins', d: 'dh38', n: 'Öhlins DH38 Coil', tr: [180, 200], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
+    dh38c: { b: 'ohlins', d: 'dh38', cq: 'm', n: 'Öhlins DH38 Coil', tr: [180, 200], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20],
       adj: { lsc: A(15, flat(8)), hsc: A(4, flat(3)), lsr: A(15, flat(7)) }, src: ['dh38'], q: 'h', note: 'Federhärte von Öhlins, Klicks als Mittelstellung.' },
   };
   function f40p() { return tab(LB, [52, 58, 64, 68, 72, 76, 80, 84, 87, 90, 94, 97, 101]); }
@@ -90,26 +129,98 @@ const ENG = (() => {
   const by = (xs, ys) => { const f = tab(xs, ys); return (w, v) => f(v); };
   const dx = [200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700];
   const SHOCKS = {
-    x2new: { b: 'fox', d: 'x2new', n: 'Fox Float X2 (ab 2025)', psi: lb, max: 350, sag: [28, 32], spc: [3, 9, 'cc'],
+    x2new: { b: 'fox', d: 'x2new', cq: 'h', n: 'Fox Float X2 (ab 2025)', psi: lb, max: 350, sag: [28, 32], spc: [3, 9, 'cc'],
       adj: { lsc: A(16, by(xp, [12, 12, 12, 9.5, 9.5, 9.5, 9.5, 9.5, 7.5, 7.5, 7.5])), hsc: A(8, by(xp, [6.5, 6.5, 6.5, 4.5, 4.5, 4.5, 4.5, 4.5, 2.5, 2.5, 2.5])), lsr: A(16, by(xp, [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3])), hsr: A(8, by(xp, [7, 7, 6, 6, 5, 4, 4, 3, 2, 2, 1])) }, src: ['x2new'], q: 'h' },
-    x2old: { b: 'fox', d: 'x2old', n: 'Fox Float X2 (bis 2024)', psi: lb, max: 300, sag: [25, 30], spc: [3, 9, 'cc'],
+    x2old: { b: 'fox', d: 'x2old', cq: 'h', n: 'Fox Float X2 (bis 2024)', psi: lb, max: 300, sag: [25, 30], spc: [3, 9, 'cc'],
       adj: { lsc: A(18, by([90, 120, 150, 180, 200, 220, 240, 260, 300], [17, 16, 14, 12, 10, 8, 6, 3, 2])), hsc: A(8, by([90, 130, 170, 200, 240, 280, 300], [7.5, 6.5, 5.5, 4.5, 3.5, 2.5, 2.5])), lsr: A(18, by([90, 120, 150, 180, 200, 220, 240, 270, 300], [17, 14, 11, 8, 7, 6, 4, 2, 1.5])), hsr: A(8, by([90, 120, 150, 180, 210, 240, 270, 300], [7.5, 6.5, 5.5, 4.5, 3.5, 2.5, 1.5, .5])) }, src: ['x2old'], q: 'h' },
-    dhx2: { b: 'fox', d: 'dhx2', n: 'Fox DHX2 Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725, sag: [28, 32],
+    dhx2: { b: 'fox', d: 'dhx2', cq: 'h', n: 'Fox DHX2 Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725, sag: [28, 32],
       adj: { lsc: A(16, by(dx, [11.5, 11.5, 11.5, 9.5, 9.5, 9.5, 9.5, 7.5, 7.5, 7.5, 7.5])), hsc: A(8, by(dx, [6.5, 6.5, 6.5, 4.5, 4.5, 4.5, 4.5, 2.5, 2.5, 2.5, 2.5])), lsr: A(16, by(dx, [14, 13, 12, 11, 10, 8, 7, 6, 4, 4, 2])), hsr: A(8, by(dx, [8, 7, 7, 6, 5, 4, 3, 2, 2, 1, 1])) }, src: ['dhx2'], q: 'h' },
-    vivid: { b: 'rockshox', d: 'vivid', n: 'RockShox Vivid Ultimate Air', psi: tab(LB, seq(165, 10, 13)), max: 325, sag: [28, 30], spc: [2, 5, 'Token'],
-      adj: { lsc: A(15, tab([56, 62, 66, 110], [8, 8, 7, 7])), hsc: A(5, tab([56, 62, 66, 110], [3, 3, 2, 2])), lsr: A(20, tab(LB, [16, 15, 14, 14, 13, 12, 12, 11, 10, 9, 8, 8, 7])) }, src: ['forb'], q: 'r', note: 'Werte von Forbidden für ein DH-Rad. RockShox selbst verweist auf die App TrailHead. Prüf den Druck über den Sag.' },
-    vividc: { b: 'rockshox', d: 'vividc', n: 'RockShox Vivid Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 700, sag: [25, 30],
+    vivid: { b: 'rockshox', d: 'vivid', cq: 't', n: 'RockShox Vivid Ultimate Air', psi: tab(LB, seq(165, 10, 13)), max: 325, sag: [28, 30], spc: [2, 5, 'Token'],
+      adj: { lsc: A(5, tab([56, 62, 66, 110], [3, 3, 2, 2])), hsc: A(5, tab([56, 62, 66, 110], [3, 3, 2, 2])), lsr: A(20, tab(LB, [16, 15, 14, 14, 13, 12, 12, 11, 10, 9, 8, 8, 7])) }, src: ['forb', 'vivb'], q: 'r', note: 'Werte von Forbidden für ein DH-Rad. RockShox selbst verweist auf die App TrailHead. Prüf den Druck über den Sag.' },
+    vividc: { b: 'rockshox', d: 'vividc', cq: 'r', n: 'RockShox Vivid Coil', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 700, sag: [25, 30],
       adj: { lsc: A(8, flat(3)), hsc: A(5, flat(2)), lsr: A(16, tab(KG5, [9, 9, 9, 8, 8, 8, 8, 7, 7, 7, 6, 6, 6])) }, src: ['com', 'ch3'], q: 'r', note: 'Klicks von Commencal für den Supreme DH V5.' },
-    ttx22: { b: 'ohlins', d: 'ttx22', n: 'Öhlins TTX22m.2 Coil', coil: 1, step: 23, unit: 'lb/in', min: 206, maxk: 686, sag: [25, 35],
+    ttx22: { b: 'ohlins', d: 'ttx22', cq: 'r', n: 'Öhlins TTX22m.2 Coil', coil: 1, step: 23, unit: 'lb/in', min: 206, maxk: 686, sag: [25, 35],
       adj: { lsc: A(16, ohC), hsc: A(3, tab([56, 98, 102, 115], [3, 3, 2, 2]), ['', 'III', 'II', 'I']), lsr: A(7, tab([56, 70, 86, 98, 107, 115], [6, 6, 5, 4.5, 3.5, 3])) }, src: ['ttx', 'monX'], q: 'r', note: 'Klicks aus der Tabelle von Mondraker (E-Enduro). Deren Spalten sind nicht beschriftet, die Zuordnung ist unsere.' },
-    ttxair: { b: 'ohlins', d: 'ttxair', n: 'Öhlins TTX2 Air m.2', psi: lb, max: 325, sag: [25, 35], spc: [5, 8, 'Spacer'],
+    ttxair: { b: 'ohlins', d: 'ttxair', cq: 'm', n: 'Öhlins TTX2 Air m.2', psi: lb, max: 325, sag: [25, 35], spc: [5, 8, 'Spacer'],
       adj: { lsc: A(16, flat(8)), hsc: A(3, flat(2), ['', 'P', '2', '1']), lsr: A(7, flat(4)) }, src: ['ttxa'], q: 'm', note: 'Öhlins nennt 170 psi zum Befüllen und dann 25 bis 35 % Sag. Startdruck nach Gewicht und Klicks sind Mittelwerte.' },
   };
-  const ANY = b => ({ b, coil: 0, q: 'm', src: [], note: 'Kein Herstellerwert: Startdruck geschätzt, Klicks in Mittelstellung. Trag deinen gemessenen Sag ein.' });
-  for (const [b, n] of [['fox', 'Fox'], ['rockshox', 'RockShox'], ['ohlins', 'Öhlins']]) {
-    FORKS['any_' + b] = { ...ANY(b), n: 'Andere ' + n + '-Gabel', tr: [100, 230], psi: w => 75 + (w - 75), max: 200, sag: [15, 20], tok: () => [1, 5], adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(16, flat(8)) } };
-    SHOCKS['any_' + b] = { ...ANY(b), n: 'Anderer ' + n + '-Dämpfer (Luft)', psi: lb, max: 325, sag: [25, 30], spc: [2, 5, 'Spacer'], adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(14, flat(7)) } };
-    SHOCKS['anyc_' + b] = { ...ANY(b), n: 'Anderer ' + n + '-Dämpfer (Stahlfeder)', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725, sag: [28, 32], note: 'Kein Herstellerwert: Klicks in Mittelstellung.', adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(14, flat(7)) } };
+
+  // ---------- Weitere gängige Modelle ab 2021 ----------
+  // cq = Herkunft der Klickzahlen: h Hersteller, r Radhersteller, t Testbericht oder gezählt, m nicht belegt
+  const TI = (o, t) => o[Object.keys(o).map(Number).filter(k => k <= t).pop() ?? Object.keys(o)[0]]; // Spacertabelle nach Federweg
+  const r13 = tab(LB, seq(13, -1, 13)), f38g = tab(LB, [14, 13, 12, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1]), rsr = tab(KG5, [14, 13, 12, 11, 10, 10, 9, 9, 8, 7, 7, 6, 6]);
+  const g2 = { lsc: A(16, flat(10)), hsc: A(16, flat(5)), lsr: A(16, g2L), hsr: A(8, g2H) }, c3 = { lsc: A(14, flat(7)), hsc: A(4, flat(2)), lsr: A(18, rsLsr) }, c21 = { lsc: A(17, flat(9)), hsc: A(4, flat(2)), lsr: A(18, rsr) };
+  const S36 = { 130: [5, 9], 140: [4, 8], 150: [2, 7], 160: [1, 6], 170: [0, 5] }, S38 = { 160: [2, 6], 170: [1, 5], 180: [1, 4] };
+  const pk25 = { 120: tab(RS, seq(55, 10, 7)), 140: tab(RS, seq(45, 10, 7)) }, pk22 = { 120: tab(RS, seq(65, 10, 7)), 140: tab(RS, seq(55, 10, 7)), 150: tab(RS, seq(45, 10, 7)) };
+  const mzx = [54, 64, 73, 82, 91, 104], mzM = { 140: [44, 52, 60, 68, 75, 82], 150: [42, 49, 56, 63, 70, 77], 160: [40, 46, 52, 59, 66, 73], 170: [38, 44, 50, 56, 62, 68], 180: [35, 41, 46, 52, 58, 64] }, mzI = { 140: [79, 84, 90, 97, 107, 116], 150: [72, 77, 85, 93, 101, 109], 160: [70, 76, 84, 90, 97, 105], 170: [65, 71, 77, 83, 91, 100], 180: [60, 67, 73, 78, 85, 92] };
+  const GR = 'Die Druckstufe hat einen Hebel ohne feste Klicks. Sie ist deshalb nicht als Einsteller angelegt.', C21 = 'Druck von RockShox. Die Druckstufenklicks sind im Forum gezählt (4 und 17, ein anderer nennt 5 und 20).', CNT = 'Klickzahl nicht belegt, zähl bitte nach.';
+  Object.assign(FORKS, {
+    fox38g2: { b: 'fox', d: 'fox38', n: 'Fox 38 GRIP2 (2021 bis 2024)', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: t => TI(S38, t), adj: g2, cq: 't', src: ['g2', 'piv', 'fox38'], q: 'h', note: 'Druck nach der Tabelle 2027. Hochgeschwindigkeits-Druckstufe laut Fox nur bis Klick 16 wirksam, Zugstufe laut Pivot 16 und 8. Die 16 Klicks der langsamen Druckstufe sind nicht belegt.' },
+    fox36g2: { b: 'fox', d: 'fox36', n: 'Fox 36 GRIP2 (2021 bis 2024)', tr: [130, 170], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: t => TI(S36, t), adj: g2, cq: 't', src: ['g2', 'piv'], q: 'h', note: 'Hochgeschwindigkeits-Druckstufe laut Fox nur bis Klick 16 wirksam, Zugstufe laut Pivot 16 und 8. Die 16 Klicks der langsamen Druckstufe sind nicht belegt.' },
+    fox38p: { b: 'fox', d: 'fox38', n: 'Fox 38 Performance GRIP (2021 bis 2024)', tr: [160, 180], psi: f38p, max: 140, sag: [15, 20], tok: t => TI(S38, t), adj: { lsr: A(15, r13) }, cq: 'm', src: ['g2'], q: 'h', note: GR + ' Zugstufe: Startwerte von Fox, Gesamtzahl nicht belegt.' },
+    fox36p: { b: 'fox', d: 'fox36', n: 'Fox 36 Performance GRIP (2021 bis 2024)', tr: [130, 170], psi: (w, t, e) => (e ? f36e : f36p)(w), max: 120, sag: [15, 20], tok: t => TI(S36, t), adj: { lsr: A(15, r13) }, cq: 'm', src: ['g2'], q: 'h', note: GR + ' Zugstufe: Startwerte von Fox, Gesamtzahl nicht belegt.' },
+    fox34: { b: 'fox', d: 'fox34', n: 'Fox 34 GRIP oder FIT4 (ab 2021)', tr: [120, 140], psi: tab(LB, [64, 69, 74, 78.5, 83, 87.5, 92, 97, 102, 106.5, 111, 115.5, 120]), max: 120, sag: [15, 20], tok: t => TI({ 120: [3, 6], 130: [2, 5], 140: [1, 5] }, t), adj: { lsr: A(15, r13) }, cq: 'm', src: ['f34'], q: 'h', note: GR + ' Zugstufe: Startwerte von Fox, Gesamtzahl nicht belegt.' },
+    fox34x: { b: 'fox', d: 'fox34', n: 'Fox 34 GRIP X (ab 2025)', tr: [120, 140], psi: tab(LB, [64, 69, 74, 78.5, 83, 87.5, 92, 97, 102, 106.5, 111, 115.5, 120]), max: 120, sag: [15, 20], tok: t => TI({ 120: [3, 6], 130: [2, 5], 140: [1, 5] }, t), adj: { lsc: A(16, flat(10)), hsc: A(15, flat(10)), lsr: A(17, gxR) }, cq: 't', src: ['f34', 'grip'], q: 'h' },
+    boxxer21: { b: 'rockshox', d: 'boxxer', n: 'RockShox BoXXer Ultimate (2021 bis 2023)', tr: [180, 200], psi: (w, t) => tab(RS, seq(90, 10, 7))(w) + (t < 186 ? 10 : 0), max: 200, sag: [15, 20], tok: t => [t < 186 ? 2 : t < 196 ? 1 : 0, 6], adj: c21, cq: 't', src: ['rs22', 'rs23', 'c21'], q: 'h', note: C21 },
+    boxxers: { b: 'rockshox', d: 'boxxer', n: 'RockShox BoXXer Select (ab 2024)', tr: [180, 200], psi: (w, t) => t < 186 ? tab(RS, [102, 127.5, 152.5, 177.5, 202.5, 227.5, 252])(w) : tab(RS, [80, 100, 120, 140, 160, 180, 200])(w), max: 300, sag: [15, 20], tok: () => [0, 6], adj: { lsc: A(14, flat(7)), lsr: A(18, rsr) }, cq: 't', src: ['rs25', 'rsdh'], q: 'h', note: 'RockShox nennt 7 Klicks bis zur Mitte der Druckstufe, daraus sind 14 gerechnet. ' },
+    lyrik23: { b: 'rockshox', d: 'lyrik', mark: 1, n: 'RockShox Lyrik Ultimate (ab 2023)', tr: [140, 170], psi: (w, t) => near(lyr22, t < 145 ? 140 : 160)(w), max: 163, sag: [15, 20], tok: t => t < 145 ? [1, 5] : [0, 5], adj: c3, cq: 'h', src: ['rs23', 'rs25', 'range', 'knob'], q: 'h' },
+    pike23: { b: 'rockshox', d: 'pike', mark: 1, n: 'RockShox Pike Ultimate (ab 2023)', tr: [120, 140], psi: (w, t) => near(pk25, t < 126 ? 120 : 140)(w), max: 163, sag: [15, 20], tok: t => t < 126 ? [1, 6] : [0, 5], adj: c3, cq: 'h', src: ['rs25', 'range', 'knob'], q: 'h' },
+    pike21: { b: 'rockshox', d: 'pike', n: 'RockShox Pike Ultimate (2021 bis 2022)', tr: [120, 160], psi: (w, t) => near(pk22, t < 126 ? 120 : t < 146 ? 140 : 150)(w), max: 163, sag: [15, 20], tok: t => TI({ 120: [3, 6], 130: [2, 6], 140: [1, 5], 150: [0, 4] }, t), adj: c21, cq: 't', src: ['rs22', 'c21'], q: 'h', note: C21 },
+    zebs: { b: 'rockshox', d: 'zeb', n: 'RockShox ZEB Select (ab 2021)', tr: [150, 190], psi: (w, t) => near(zeb22, t < 165 ? 160 : 180)(w), max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 4] : t > 165 ? [1, 4] : t > 155 ? [1, 5] : [2, 5], adj: { lsc: A(14, flat(7)), lsr: A(18, rsr) }, cq: 'm', src: ['rs22', 'rs25'], q: 'h', note: 'Druck von RockShox. ' + CNT },
+    lyriks: { b: 'rockshox', d: 'lyrik', n: 'RockShox Lyrik Select (ab 2021)', tr: [140, 170], psi: (w, t) => near(lyr22, t < 145 ? 140 : 160)(w), max: 163, sag: [15, 20], tok: t => t < 145 ? [1, 5] : [0, 5], adj: { lsc: A(14, flat(7)), lsr: A(18, rsr) }, cq: 'm', src: ['rs22', 'rs25'], q: 'h', note: 'Druck von RockShox. ' + CNT },
+    domain: { b: 'rockshox', d: 'zeb', n: 'RockShox Domain RC (ab 2022)', tr: [150, 180], psi: (w, t) => near(zeb22, t < 165 ? 160 : 180)(w), max: 148, sag: [15, 20], tok: t => t > 175 ? [0, 3] : t > 165 ? [1, 3] : [2, 3], adj: { lsc: A(14, flat(7)), lsr: A(18, rsr) }, cq: 'm', src: ['rs22', 'rs23'], q: 'h', note: 'Druck von RockShox. ' + CNT },
+    psylo: { b: 'rockshox', d: 'pike', n: 'RockShox Psylo Gold (ab 2025)', tr: [130, 160], psi: (w, t) => tab(RS, seq(t < 136 ? 70 : 50, 10, 7))(w), max: 163, sag: [15, 20], tok: () => [0, 2], adj: { lsr: A(18, rsr) }, cq: 'm', src: ['rs25'], q: 'h', note: 'Druck von RockShox. ' + CNT },
+    rxf38m2: { b: 'ohlins', d: 'rxf38', n: 'Öhlins RXF38 m.2 Air (2021 bis 2025)', tr: [160, 180], psi: tab([55, 65, 75, 85, 95, 105, 115], seq(75, 10, 7)), max: 200, sag: [15, 20], ramp: tab([55, 65, 75, 85, 95, 105, 115], seq(165, 10, 7)), adj: { lsc: A(15, flat(8)), hsc: A(4, flat(3)), lsr: A(15, ohC) }, cq: 't', src: ['br38', 'rxf'], q: 'm', note: 'Druck nach der Tabelle der m.3, prüf ihn über den Sag.' },
+    rxf36: { b: 'ohlins', d: 'rxf36', n: 'Öhlins RXF36 m.2 oder m.3 Air', tr: [140, 170], psi: tab([55, 65, 75, 85, 95, 105, 115], seq(75, 10, 7)), max: 200, sag: [10, 15], ramp: tab([55, 65, 75, 85, 95, 105, 115], seq(165, 10, 7)), adj: { lsc: A(15, flat(8)), hsc: A(3, flat(3)), lsr: A(15, ohC) }, cq: 't', src: ['rx36', 'br36'], q: 'h', note: 'Druck von Öhlins für die m.3, Klicks aus einem Test der m.2.' },
+    rxf36c: { b: 'ohlins', d: 'rxf36', n: 'Öhlins RXF36 m.2 oder m.3 Coil', tr: [140, 170], coil: coilN, step: .9, unit: 'N/mm', min: 7, maxk: 12.4, sag: [15, 20], adj: { lsc: A(15, flat(8)), hsc: A(3, flat(3)), lsr: A(15, ohC) }, cq: 't', src: ['rx36', 'br36'], q: 'h', note: 'Federhärte von Öhlins, Klicks aus einem Test der m.2.' },
+    bomber58: { b: 'marzocchi', d: 'bomber58', n: 'Marzocchi Bomber 58', tr: [203, 203], psi: tab(LB, [49, 53, 57, 61, 65, 69, 73, 76, 80, 84, 88, 92, 96]), max: 120, sag: [15, 20], tok: () => [4, 7], adj: { lsc: A(8, flat(4)), lsr: A(15, r13) }, cq: 't', src: ['mz58'], q: 'h', note: 'Die 8 Klicks der Druckstufe sind aus der Zeichnung im Handbuch gelesen, die Gesamtzahl der Zugstufe ist nicht belegt.' },
+    z1: { b: 'marzocchi', d: 'z1', n: 'Marzocchi Bomber Z1 Air', tr: [140, 170], psi: tab(LB, [55, 59, 63, 67, 72, 76, 80, 85, 89, 93, 97, 102, 106]), max: 120, sag: [15, 20], tok: t => TI({ 140: [4, 8], 150: [3, 7], 160: [2, 7], 170: [1, 6] }, t), adj: { lsr: A(15, r13) }, cq: 'm', src: ['mzz1'], q: 'h', note: GR + ' Zugstufe: Startwerte von Marzocchi, Gesamtzahl nicht belegt.' },
+    mezzer: { b: 'manitou', d: 'mezzer', n: 'Manitou Mezzer Pro', tr: [140, 180], psi: (w, t) => tab(mzx, near(mzM, t))(w), max: 120, sag: [20, 25], ramp: (w, t) => tab(mzx, near(mzI, t))(w), rn: 'Druck IRT-Kammer', rs: 'IRT', rmin: 40, rmax: 200, adj: { lsc: A(10, flat(5)), hsc: A(4, flat(2)), lsr: A(10, tab(mzx, [7, 7, 6, 5, 4, 3])) }, cq: 'h', src: ['mez'], q: 'h', note: 'Druck und Klickbereiche von Manitou, Startklicks sind Mittelwerte.' },
+    dorado: { b: 'manitou', d: 'dorado', n: 'Manitou Dorado Pro (ab 2022)', tr: [180, 203], psi: tab(mzx, [45, 50, 55, 60, 65, 75]), max: 120, sag: [20, 30], ramp: tab(mzx, [70, 77, 84, 91, 98, 110]), rn: 'Druck IRT-Kammer', rs: 'IRT', rmin: 50, rmax: 200, adj: { lsc: A(15, flat(8)), hsc: A(15, flat(8)), lsr: A(24, flat(12)) }, cq: 'm', src: ['dor'], q: 'h', note: 'Manitou nennt Bereiche von 24, 15 und 15 Klicks, aber nicht lesbar, welcher wozu gehört. Zähl bitte nach.' },
+    onyx38: { b: 'dvo', d: 'onyx', n: 'DVO Onyx 38 D1', tr: [160, 180], psi: w => 72 + (w - 77) * .85, max: 100, sag: [15, 25], adj: { lsc: A(5, flat(3)), hsc: A(28, flat(20)), lsr: A(25, flat(14)) }, cq: 't', src: ['dvo', 'dvol'], q: 'm', note: 'Druck aus einem Testwert geschätzt. Die OTT-Vorspannung trägst du am besten in die Notiz ein.' },
+    onyxsc: { b: 'dvo', d: 'onyx', n: 'DVO Onyx SC D1', tr: [150, 180], psi: w => 72 + (w - 75) * .9, max: 135, sag: [15, 20], adj: { lsc: A(6, flat(4)), hsc: A(28, flat(20)), lsr: A(28, flat(16)) }, cq: 't', src: ['dvob'], q: 'm', note: 'Druck aus einem Testwert (75 kg, 72 psi) geschätzt.' },
+    onyxdc: { b: 'dvo', d: 'onyxdc', n: 'DVO Onyx DC D1', tr: [180, 203], psi: w => 72 + (w - 75) * .9, max: 135, sag: [15, 20], adj: { lsc: A(6, flat(4)), hsc: A(28, flat(20)), lsr: A(28, flat(16)) }, cq: 'm', src: ['dvob'], q: 'm', note: 'Klicks und Druck von der Onyx SC übernommen, für die DC nicht belegt.' },
+    diamond: { b: 'dvo', d: 'onyx', n: 'DVO Diamond D1', tr: [130, 170], psi: w => 130 * w / 86, max: 155, sag: [15, 20], adj: { lsc: A(6, flat(4)), hsc: A(28, flat(20)), lsr: A(28, flat(16)) }, cq: 'm', src: ['dvob'], q: 'm', note: 'Druck aus einem Testwert (86 kg, 130 psi) geschätzt. Klicks von der Onyx SC übernommen.' },
+    era: { b: 'ext', d: 'era', n: 'EXT Era V2 und V2.1', tr: [140, 180], psi: w => 70 * w / 85, max: 120, sag: [15, 20], ramp: w => 110 * w / 85, rn: 'Druck ++ Kammer', rs: '++', rmin: 40, rmax: 200, adj: { lsc: A(16, flat(8)), hsc: A(14, flat(6)), lsr: A(20, flat(14)) }, cq: 't', src: ['era'], q: 'm', note: 'Druck aus einem Testwert (85 kg, 70 und 110 psi) gerechnet. EXT druckt Startwerte auf das Gabelbein, die gehen vor.' },
+    vaia: { b: 'ext', d: 'vaia', n: 'EXT Vaia', tr: [170, 200], psi: w => 70 * w / 85, max: 120, sag: [15, 20], ramp: w => 110 * w / 85, rn: 'Druck ++ Kammer', rs: '++', rmin: 40, rmax: 200, adj: { lsc: A(16, flat(8)), hsc: A(14, flat(6)), lsr: A(20, flat(14)) }, cq: 'm', src: ['era'], q: 'm', note: 'Werte von der Era übernommen, für die Vaia nicht belegt. Zähl bitte nach.' },
+    helm: { b: 'canecreek', d: 'helm', n: 'Cane Creek Helm MKII', tr: [130, 170], psi: w => .4 * w * 2.20462, max: 120, sag: [15, 20], adj: { lsc: A(12, flat(6)), hsc: A(10, flat(6)), lsr: A(10, flat(5)) }, cq: 't', src: ['helm'], q: 'm', note: 'Startdruck 40 % des Gewichts in lb, laut Test von Cane Creek empfohlen.' },
+    selva: { b: 'formula', d: 'selva', n: 'Formula Selva (S, R, V)', tr: [120, 180], psi: w => w, max: 120, sag: [15, 20], adj: { lsc: A(12, flat(8)), lsr: A(21, tab(KG5, [17, 16, 16, 15, 15, 14, 13, 12, 11, 10, 9, 8, 7])) }, cq: 't', src: ['selv'], q: 'm', note: 'Zugstufe mit 21 Klicks aus dem Test. Klickzahl der Druckstufe nicht belegt, Druck aus einem Testwert (76 kg, 76 psi).' },
+    nero: { b: 'formula', d: 'nero', n: 'Formula Nero R', tr: [180, 200], psi: w => w, max: 120, sag: [15, 20], adj: { lsc: A(12, flat(6)), hsc: A(12, flat(6)), lsr: A(21, flat(11)) }, cq: 'm', src: [], q: 'm', note: 'Druck geschätzt. ' + CNT },
+    rux38: { b: 'suntour', d: 'rux', n: 'SR Suntour RUX38', tr: [180, 203], psi: tab([50, 60, 70, 80, 90, 100], [37, 45, 55, 65, 77.5, 88]), max: 105, sag: [15, 30], adj: { lsc: A(16, flat(8)), hsc: A(8, flat(4)), lsr: A(16, flat(8)), hsr: A(8, flat(4)) }, cq: 'm', src: ['rux'], q: 'h', note: 'Druck von SR Suntour. ' + CNT },
+    durolux: { b: 'suntour', d: 'durolux', n: 'SR Suntour Durolux 36 oder 38 R2C2', tr: [150, 180], psi: w => 63 * w / 85, max: 120, sag: [15, 25], adj: { lsc: A(16, flat(8)), hsc: A(8, flat(4)), lsr: A(16, flat(8)), hsr: A(8, flat(4)) }, cq: 'm', src: [], q: 'm', note: 'Druck aus einem Testwert (85 kg, 60 bis 65 psi). ' + CNT },
+  });
+  const CS = { coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725 }, rc = { lsc: A(4, tab([56, 62, 66, 110], [3, 3, 2, 2])), hsc: A(4, tab([56, 62, 66, 110], [3, 3, 2, 2])) };
+  const dwx = dx, ck = { lsc: A(10, flat(5)), hsc: A(10, flat(5)), lsr: A(10, flat(5)), hsr: A(10, flat(5)) }, CK = 'Cane Creek zählt keine Klicks, die Ringe haben eine Skala. Trag hier die Stellung ein, 0 ist ganz zu. Die 10 Stufen sind angenommen.';
+  const ek = tab([55, 60, 65, 70, 75, 80, 85, 90, 95, 100], [11, 11, 10, 9, 8, 7, 6, 5, 4, 3]), eh = tab([55, 60, 65, 70, 75, 80, 85, 90, 95, 100], [10, 10, 10, 8, 8, 7, 6, 6, 4, 4]), ext = { lsc: A(15, flat(7)), hsc: A(15, eh), lsr: A(12, ek) };
+  Object.assign(SHOCKS, {
+    floatx: { b: 'fox', d: 'floatx', n: 'Fox Float X (ab 2022)', psi: lb, max: 300, sag: [25, 30], adj: { lsc: A(11, tab(LB, [11, 11, 10, 9, 8, 8, 7, 6, 6, 6, 5, 5, 5])), lsr: A(14, tab(LB, [14, 13, 12, 11, 10, 9, 9, 8, 7, 6, 5, 5, 4])) }, cq: 't', src: ['fx', 'fxb', 'piv'], q: 'r', note: 'Klickzahlen aus einem Test. Pivot kommt auf 10 und 12.' },
+    dhx: { b: 'fox', d: 'dhx', n: 'Fox DHX Coil (ab 2022)', ...CS, sag: [28, 32], adj: { lsc: A(11, flat(6)), lsr: A(16, by(dwx, [14, 13, 12, 11, 10, 8, 7, 6, 4, 4, 2])) }, cq: 't', src: ['dhxb', 'dhx2'], q: 'm', note: 'Startklicks der Zugstufe vom DHX2 übernommen.' },
+    float: { b: 'fox', d: 'float', n: 'Fox Float oder Float DPS (ab 2021)', psi: lb, max: 300, sag: [25, 30], adj: { lsr: A(13, by([90, 110, 130, 150, 170, 190, 210, 230, 250, 270, 290], [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 1])) }, cq: 'm', src: ['piv'], q: 'm', note: 'Die Druckstufe ist ein Hebel. Zugstufe: Startwerte nach der Fox-Tabelle 2018, Gesamtzahl nicht belegt.' },
+    sdu23: { b: 'rockshox', d: 'sdlx', n: 'RockShox Super Deluxe Ultimate (ab 2023)', psi: tab(LB, seq(140, 10, 13)), max: 325, sag: [28, 32], spc: [1, 4, 'Token'], adj: { ...rc, lsr: A(15, tab(LB, [13, 13, 12, 12, 12, 11, 10, 9, 8, 8, 7, 7, 6])) }, cq: 'h', src: ['sd23', 'rc2t', 'sdf'], q: 'r', note: 'Druck von Forbidden für den Druid V2. Die Mitte der Druckstufe ist Klick 2.' },
+    sdu21: { b: 'rockshox', d: 'sdlx', n: 'RockShox Super Deluxe Ultimate (2021 bis 2022)', psi: tab(LB, seq(140, 10, 13)), max: 325, sag: [25, 30], spc: [1, 4, 'Token'], adj: { lsc: A(2, flat(1)), lsr: A(12, flat(6)) }, cq: 'm', src: ['sdf'], q: 'm', note: 'Druck vom Modell ab 2023 übernommen. ' + CNT },
+    sdus: { b: 'rockshox', d: 'sdlx', n: 'RockShox Super Deluxe Select oder Select+', psi: tab(LB, seq(140, 10, 13)), max: 325, sag: [25, 30], spc: [1, 4, 'Token'], adj: { lsr: A(15, flat(8)) }, cq: 't', src: ['sd23'], q: 'm', note: '15 Klicks gelten laut RockShox ab Modell 2023.' },
+    sdc23: { b: 'rockshox', d: 'vividc', n: 'RockShox Super Deluxe Coil Ultimate (ab 2023)', ...CS, sag: [25, 30], adj: { ...rc, lsr: A(15, flat(8)) }, cq: 'h', src: ['rc2t', 'sd23'], q: 'm', note: 'Startklicks sind Mittelwerte.' },
+    sdc21: { b: 'rockshox', d: 'vividc', n: 'RockShox Super Deluxe Coil (bis 2022)', ...CS, sag: [25, 30], adj: { lsr: A(18, flat(9)) }, cq: 't', src: ['sdco'], q: 'm', note: '18 Klicks Zugstufe laut Auskunft von SRAM, im Forum wiedergegeben. Druckstufe ohne belegte Klickzahl, leg sie bei Bedarf selbst an.' },
+    bomberair: { b: 'marzocchi', d: 'bomberair', n: 'Marzocchi Bomber Air', psi: lb, max: 350, sag: [25, 30], adj: { lsc: A(12, flat(8)), lsr: A(12, by([100, 110, 130, 150, 170, 190, 210, 230, 250, 270, 290], [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1])) }, cq: 'm', src: ['mzair'], q: 'h', note: 'Startwerte der Zugstufe von Marzocchi. ' + CNT },
+    bombercr: { b: 'marzocchi', d: 'bombercr', n: 'Marzocchi Bomber CR Coil', ...CS, sag: [28, 32], adj: { lsc: A(16, flat(10)), lsr: A(15, flat(8)) }, cq: 't', src: ['mzcr'], q: 'm', note: 'Startklicks sind Mittelwerte.' },
+    mara24: { b: 'manitou', d: 'mara', n: 'Manitou Mara Pro (ab 2024)', psi: lb, max: 350, sag: [25, 30], adj: { lsc: A(30, flat(12)), hsc: A(6, flat(4)), lsr: A(12, flat(6)) }, cq: 't', src: ['mara'], q: 'm', note: 'Klickbereiche aus der Anleitung von Manitou gelesen. Die Zuordnung zu den Knöpfen ist unsere.' },
+    mara: { b: 'manitou', d: 'mara', n: 'Manitou Mara Pro (bis 2023)', psi: lb, max: 250, sag: [20, 30], adj: { lsc: A(24, flat(15)), hsc: A(6, flat(3)), lsr: A(12, flat(5)) }, cq: 't', src: ['mara'], q: 'm', note: 'Klickbereiche aus der Anleitung von Manitou gelesen. Die Zuordnung zu den Knöpfen ist unsere.' },
+    topazx: { b: 'dvo', d: 'topaz', n: 'DVO Topaz X', psi: lb, max: 300, sag: [25, 30], adj: { lsc: A(5, flat(3)), hsc: A(9, flat(6)), lsr: A(9, flat(6)) }, cq: 't', src: ['topz'], q: 'm', note: 'Klicks und Startwerte aus dem Test. Den Druck der Ausgleichsblase schreibst du in die Notiz.' },
+    jadex: { b: 'dvo', d: 'jade', n: 'DVO Jade X Coil', ...CS, sag: [25, 30], adj: { lsc: A(18, flat(9)), hsc: A(6, flat(3)), lsr: A(18, flat(9)) }, cq: 't', src: ['jade'], q: 'm', note: 'Klickzahlen aus der Anleitung von DVO gelesen, für die Zugstufe steht dort „18+“. Startklicks sind Mittelwerte.' },
+    storia3: { b: 'ext', d: 'storia', n: 'EXT Storia V3 oder Arma V3', ...CS, sag: [28, 32], adj: ext, cq: 't', src: ['sto', 'extn'], q: 'r', note: 'Druckstufen mit 15 Stellungen laut Test. Für die Zugstufe nennt der Test 8, die Anleitung für Nukeproof aber Werte bis 11. Zähl sie bitte nach.' },
+    storia4: { b: 'ext', d: 'storia', n: 'EXT Storia V4 oder Arma V4', ...CS, sag: [28, 32], adj: ext, cq: 'm', src: ['sto', 'extn'], q: 'm', note: 'Werte vom V3 übernommen. ' + CNT },
+    kitair: { b: 'canecreek', d: 'kitair', n: 'Cane Creek Kitsuma Air', psi: lb, max: 300, sag: [25, 30], adj: ck, cq: 'm', src: ['kit'], q: 'm', note: CK },
+    kitcoil: { b: 'canecreek', d: 'kitcoil', n: 'Cane Creek Kitsuma Coil', ...CS, sag: [25, 30], adj: ck, cq: 'm', src: ['kit'], q: 'm', note: CK },
+    mod: { b: 'formula', d: 'mod', n: 'Formula Mod Coil', ...CS, sag: [25, 30], adj: { lsc: A(17, tab([60, 67, 74, 81, 88, 95], [14, 13, 13, 12, 12, 11])), lsr: A(17, tab([60, 67, 74, 81, 88, 95], [7, 6, 6, 5, 5, 4])) }, cq: 't', src: ['mod', 'raaw'], q: 'r', note: 'Startklicks von RAAW für das Jibb.' },
+    triair: { b: 'suntour', d: 'triair', n: 'SR Suntour TriAir 3CR', psi: lb, max: 300, sag: [25, 30], adj: { lsc: A(12, flat(6)), lsr: A(12, flat(6)) }, cq: 'm', src: [], q: 'm', note: CNT },
+  });
+  const BRANDS = [['fox', 'Fox'], ['rockshox', 'RockShox'], ['ohlins', 'Öhlins'], ['marzocchi', 'Marzocchi'], ['dvo', 'DVO'], ['manitou', 'Manitou'], ['ext', 'EXT'], ['canecreek', 'Cane Creek'], ['formula', 'Formula'], ['suntour', 'SR Suntour'], ['other', 'Andere Marke']];
+  const ANY = b => ({ b, coil: 0, q: 'm', cq: 'm', src: [], note: 'Kein Herstellerwert: Startdruck geschätzt, Klicks in Mittelstellung. Trag deinen gemessenen Sag ein.' });
+  for (const [b, n] of BRANDS) {
+    const gb = b === 'other' ? 'Gabel' : n + '-Gabel', dp = b === 'other' ? 'Dämpfer' : n + '-Dämpfer';
+    FORKS['any_' + b] = { ...ANY(b), n: 'Andere ' + gb, tr: [100, 230], psi: w => 75 + (w - 75), max: 200, sag: [15, 20], tok: () => [1, 5], adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(16, flat(8)) } };
+    SHOCKS['any_' + b] = { ...ANY(b), n: 'Anderer ' + dp + ' (Luft)', psi: lb, max: 325, sag: [25, 30], spc: [2, 5, 'Spacer'], adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(14, flat(7)) } };
+    SHOCKS['anyc_' + b] = { ...ANY(b), n: 'Anderer ' + dp + ' (Stahlfeder)', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725, sag: [28, 32], note: 'Kein Herstellerwert: Klicks in Mittelstellung.', adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(14, flat(7)) } };
   }
 
   const TYPES = {
@@ -189,14 +300,14 @@ const ENG = (() => {
   const own = (u, id, n) => n && id.startsWith('any') ? { ...u, n } : u;
   function units(bk) { const a = bk.adj || {}; return { f: own(withAdj(FORKS[bk.fork], a.f), bk.fork, bk.fn), r: own(withAdj(SHOCKS[bk.shock], a.r), bk.shock, bk.rn) }; }
   // Welche Zeichnung passt: je Modell fest, bei „Andere …“ nach Marke, Radtyp und Feder
-  const LK = { fox: ['fox40', 'fox38', 'fox36', 'floatx', 'dhx'], rockshox: ['boxxer', 'zeb', 'pike', 'sdlx', 'vividc'], ohlins: ['dh38', 'rxf38', 'rxf36', 'ttxair', 'ttx22'] };
+  const LK = { fox: ['fox40', 'fox38', 'fox36', 'floatx', 'dhx'], rockshox: ['boxxer', 'zeb', 'pike', 'sdlx', 'vividc'], ohlins: ['dh38', 'rxf38', 'rxf36', 'ttxair', 'ttx22'], marzocchi: ['bomber58', 'z1', 'z1', 'bomberair', 'bombercr'], dvo: ['onyxdc', 'onyx', 'onyx', 'topaz', 'jade'], manitou: ['dorado', 'mezzer', 'mezzer', 'mara', 'mara'], ext: ['vaia', 'era', 'era', 'kitair', 'storia'], canecreek: ['nero', 'helm', 'helm', 'kitair', 'kitcoil'], formula: ['nero', 'selva', 'selva', 'triair', 'mod'], suntour: ['rux', 'durolux', 'durolux', 'triair', 'bombercr'], other: ['onyxdc', 'mezzer', 'helm', 'triair', 'storia'] };
   const look = bk => { const F = FORKS[bk.fork], R = SHOCKS[bk.shock], l = b => LK[b] || LK.fox; return [F.d || l(F.b)[bk.type === 'dh' ? 0 : bk.type === 'trail' ? 2 : 1], R.d || l(R.b)[R.coil ? 4 : 3]]; };
 
   // Basis: Tabellenwerte für Gewicht, Federweg und Radtyp; gemessener Sag korrigiert den Druck
   function base(bk) {
     const { f, r } = units(bk), w = bk.rider, e = isE(bk), s = {}, tk = f.tok ? f.tok(bk.f, e) : null;
     s.ft = s._ft0 = tk ? tk[0] : 0;
-    if (f.ramp) s.fr2 = s._fr20 = Math.round(f.ramp(w));
+    if (f.ramp) s.fr2 = s._fr20 = Math.round(f.ramp(w, bk.f));
     s.rt = r.spc ? r.spc[0] : 0;
     // Federkonstanten eichen
     const cal = bk.cal || {}, out = { s, calF: false, calR: false };
@@ -241,7 +352,7 @@ const ENG = (() => {
     const { f, r } = units(bk), P = [], tk = f.tok && f.tok(bk.f, isE(bk));
     const L = { l: ['lsc', 'Druckstufe langsam (LSC)'], h: ['hsc', 'Druckstufe schnell (HSC)'], r: ['lsr', 'Zugstufe langsam (LSR)'], R: ['hsr', 'Zugstufe schnell (HSR)'] };
     P.push(f.coil ? { id: 'fp', e: 'f', n: 'Federhärte', u: f.unit, min: f.min, max: f.maxk, st: f.step, d: 1 } : { id: 'fp', e: 'f', n: f.ramp ? 'Druck Hauptkammer' : 'Luftdruck', u: 'psi', min: 20, max: f.max, st: 1 });
-    if (f.ramp) P.push({ id: 'fr2', e: 'f', n: 'Druck Ramp-up-Kammer', u: 'psi', min: 100, max: 260, st: 5 });
+    if (f.ramp) P.push({ id: 'fr2', e: 'f', n: f.rn || 'Druck Ramp-up-Kammer', sn: f.rs || 'Ramp-up', u: 'psi', min: f.rmin || 100, max: f.rmax || 260, st: f.rmin ? 1 : 5 });
     if (tk) P.push({ id: 'ft', e: 'f', n: 'Volumenspacer', u: 'Stück', min: 0, max: tk[1], st: 1 });
     for (const k in L) if (f.adj[L[k][0]]) P.push({ id: 'f' + k, e: 'f', click: 1, one: k === 'r' ? !f.adj.hsr : k === 'l' && !f.adj.hsc, n: k === 'r' && !f.adj.hsr ? 'Zugstufe' : k === 'l' && !f.adj.hsc ? 'Druckstufe' : L[k][1], u: 'Klicks', min: f.adj[L[k][0]].min, pos: f.adj[L[k][0]].pos, max: f.adj[L[k][0]].max, st: 1 });
     P.push({ id: 'tf', e: 'f', w: 1, n: 'Reifendruck', u: 'bar', min: 1, max: 2.6, st: .05, d: 2 });
@@ -310,6 +421,6 @@ const ENG = (() => {
 
   // Druck beim Aufpumpen, damit er bei Streckentemperatur stimmt (ideales Gas)
   const fill = (psi, tFill, tTrail) => (psi + 14.7) * (tFill + 273.15) / (tTrail + 273.15) - 14.7;
-  return { FORKS, SHOCKS, TYPES, COND, TERR, BAL, SYM, PADS, adjOf, SRC, base, recommend, params, springs, sag, damper, fill, units, look, stroke, isE };
+  return { FORKS, SHOCKS, TYPES, COND, TERR, BAL, SYM, PADS, adjOf, SRC, base, recommend, params, springs, sag, damper, fill, units, look, BRANDS, stroke, isE };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

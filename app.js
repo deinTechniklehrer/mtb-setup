@@ -6,7 +6,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const same = (a, b) => { const k = o => Array.isArray(o) ? o.map(k) : o && typeof o === 'object' ? Object.keys(o).sort().map(x => [x, k(o[x])]) : o; return JSON.stringify(k(a)) === JSON.stringify(k(b)); };
 const cond0 = () => ({ grip: 'mittel', wetter: 'trocken', tempo: 'zuegig', terr: [], bal: 0, sym: [], temp: 15, fill: 20, sf: null, sr: null, df: 0, dr: 0 });
 const mk = (type, name, fork, shock, o) => { const t = E.TYPES[type]; return { v: 2, id: uid(), name, type, kg: t.kg, f: t.f, r: t.r, stroke: t.st, prog: t.prog, rider: 80, fork, shock, cal: {}, cond: cond0(), ov: {}, saves: [], parts: [], ...o }; };
-const samples = () => [mk('dh', 'Beispiel Downhill', 'fox40', 'x2old', { id: 'bsp-dh', f: 203, sample: 1 }), mk('enduro', 'Beispiel Enduro', 'zeb', 'vivid', { id: 'bsp-en', sample: 1 }), mk('eenduro', 'Beispiel E-Enduro', 'rxf38', 'ttx22', { id: 'bsp-ee', sample: 1 }), mk('trail', 'Beispiel Trail', 'fox36', 'x2new', { id: 'bsp-tr', sample: 1 })];
+const samples = () => [mk('dh', 'Beispiel Downhill', 'fox40', 'dhx2', { id: 'bsp-dh', f: 203, sample: 1 }), mk('enduro', 'Beispiel Enduro', 'fox36', 'floatx', { id: 'bsp-en', sample: 1 }), mk('eenduro', 'Beispiel E-Enduro', 'zeb', 'sdu23', { id: 'bsp-ee', sample: 1 }), mk('trail', 'Beispiel Trail', 'fox36', 'floatx', { id: 'bsp-tr', sample: 1 })];
 const ui0 = { sel: 'bsp-dh', cmp: 'last', tab: 'set', end: 'f' };
 const ok = b => b && typeof b.id === 'string' && E.FORKS[b.fork] && E.SHOCKS[b.shock] && E.TYPES[b.type] && ['kg', 'f', 'r', 'stroke', 'prog', 'rider'].every(k => Number.isFinite(b[k]));
 // ov = Werte, die gerade am Rad eingestellt sind. In der ersten Fassung standen dort nur Abweichungen von der Empfehlung: einmal umrechnen.
@@ -76,7 +76,7 @@ function calc() {
 
 // ---------- Übersicht ----------
 const SH = { l: 'LSC', h: 'HSC', r: 'LSR', R: 'HSR' }, val = (p, v) => p.opts ? p.opts[v] : p.psi ? num(Math.round(v * PSI)) : num(v, p.d && p.st < 1 ? p.d : 0), TN = b => E.TYPES[b.type].n;
-const short = p => p.click ? p.one ? p.id[1] === 'r' ? 'Rebound' : 'Compr.' : SH[p.id[1]] : { fp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, rp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, fr2: 'Ramp-up', ft: 'Spacer', rt: p.n === 'Tokens' ? 'Tokens' : 'Spacer', tf: 'Reifen vorn', tr: 'Reifen hint.', bf: 'Belag vorn', br: 'Belag hint.' }[p.id];
+const short = p => p.click ? p.one ? p.id[1] === 'r' ? 'Rebound' : 'Compr.' : SH[p.id[1]] : { fp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, rp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, fr2: p.sn, ft: 'Spacer', rt: p.n === 'Tokens' ? 'Tokens' : 'Spacer', tf: 'Reifen vorn', tr: 'Reifen hint.', bf: 'Belag vorn', br: 'Belag hint.' }[p.id];
 const long = p => (p.w ? '' : p.e === 'f' ? 'Gabel ' : 'Dämpfer ') + short(p);
 const PS = ['–', 'Organ.', 'Semi', 'Metall', 'Sinter'], ORD = ['h', 'l', 'R', 'r'];
 const IC = p => p.click ? 'lh'.includes(p.id[1]) ? 'comp' : 'reb' : p.w ? p.opts ? 'pad' : 'tyre' : p.id[1] === 'p' ? p.u === 'psi' ? 'gauge' : 'spring' : p.id === 'fr2' ? 'curve' : 'token';
@@ -93,13 +93,16 @@ function summary() {
 }
 function drawBike() {
   const [fd, sd] = E.look(C.b), k = [C.b.type, fd, sd].join(), v = $('bike'); if (v.dataset.k === k) return; v.dataset.k = k;
-  const g = BIKE.geo[C.b.type], B = g.box, lead = (p, [x, y]) => `<path d="M${p[0]} ${p[1]}L${x} ${y}V${B[1] - 20}" stroke="var(--ink)" stroke-width="6" stroke-dasharray="1 15" stroke-linecap="round" fill="none"/><circle cx="${p[0]}" cy="${p[1]}" r="11" fill="var(--ink)" stroke="var(--card)" stroke-width="5"/>`;
-  v.setAttribute('viewBox', B.join(' ')); v.innerHTML = BIKE.svg(C.b.type, fd, sd) + lead(g.lead[0], g.lead[1]) + lead(g.lead[2], g.lead[3]);
+  const g = BIKE.geo[C.b.type], B = g.box, lead = (p, [x, y], e = B[1] - 20) => `<path d="M${p[0]} ${p[1]}L${x} ${y}V${e}" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" opacity=".85" fill="none"/><circle cx="${p[0]}" cy="${p[1]}" r="13" fill="#fff" stroke="#2a3336" stroke-width="5"/>`;
+  // Linien von den Rädern zu den Boxen darunter
+  const wl = (w, q, d) => { const t = d * Math.PI / 180, x = B[0] + B[2] * q, p = [w[0] + Math.cos(t) * (w[2] + w[3]) / 2, w[1] + Math.sin(t) * (w[2] + w[3]) / 2].map(Math.round); return lead(p, [Math.round(x + (q < .5 ? 1 : -1) * Math.max(0, 150)), Math.min(g.gy - 40, p[1] + 90)], B[1] + B[3] + 24); };
+  v.setAttribute('viewBox', B.join(' ')); v.innerHTML = BIKE.svg(C.b.type, fd, sd) + lead(g.lead[0], g.lead[1]) + lead(g.lead[2], g.lead[3]) + wl(g.rw, .25, 34) + wl(g.fw, .75, 180 - 34);
   v.setAttribute('aria-label', `${TN(C.b)}: ${E.units(C.b).f.n}, ${E.units(C.b).r.n}`);
 }
 
 // ---------- Knöpfe ----------
 // Farben je Hersteller: Fox blau/rot, RockShox schwarz/rot, Öhlins schwarz (HSC), blau (LSC), gold (Zugstufe)
+const COLX = { h: ['#2f6fd0', '#153f86'], l: ['#4b8ff0', '#1d55a6'], r: ['#d92b2b', '#8f1414'], R: ['#d92b2b', '#8f1414'] };
 const COL = { fox: { h: ['#1f6fd0', '#0f4a94'], l: ['#3c8cf0', '#17589f'], r: ['#d92b2b', '#8f1414'], R: ['#d92b2b', '#8f1414'] }, rockshox: { h: ['#3a4144', '#14181a'], l: ['#555e62', '#23292b'], r: ['#d8232a', '#8a1015'], R: ['#d8232a', '#8a1015'] }, ohlins: { h: ['#3a4043', '#121516'], l: ['#2b6fd6', '#154387'], r: ['#e0b13a', '#94701a'], R: ['#e0b13a', '#94701a'] } };
 const edge = (R, a, n) => { let d = ''; for (let i = 0; i <= 120; i++) { const t = i / 120 * 2 * Math.PI, r = R - a * Math.pow(Math.abs(Math.sin(t * n / 2)), 3); d += (i ? 'L' : 'M') + (Math.sin(t) * r).toFixed(1) + ' ' + (-Math.cos(t) * r).toFixed(1); } return d + 'Z'; };
 const hex = r => 'M' + [0, 1, 2, 3, 4, 5].map(i => (Math.sin(i * Math.PI / 3) * r).toFixed(1) + ' ' + (-Math.cos(i * Math.PI / 3) * r).toFixed(1)).join('L') + 'Z';
@@ -107,8 +110,8 @@ const ang = (p, v) => 130 - 260 * (v - p.min) / (p.max - p.min); // zu = rechts 
 function tool(p, u) { // Werkzeug laut Fox-Handbuch zum Float X2
   const k = p.id[1]; return p.e === 'r' && u.b === 'fox' && /X2/.test(u.n) ? { l: '3-mm-Inbus', h: '6-mm-Inbus', r: '3-mm-Inbus', R: 'Drehring' }[k] : ''; }
 function knob(p, u) {
-  const k = p.id[1], c = COL[u.b][k], id = 'kg' + p.id, big = k === 'h' || k === 'R', R = big ? 37 : 31, t = tool(p, u), sock = t.includes('Inbus');
-  const shape = { fox: edge(R, big ? 5 : 4, big ? 12 : 9), rockshox: edge(R, 2, big ? 30 : 24), ohlins: edge(R, 6, 6) }[u.b];
+  const k = p.id[1], c = (COL[u.b] || COLX)[k], id = 'kg' + p.id, big = k === 'h' || k === 'R', R = big ? 37 : 31, t = tool(p, u), sock = t.includes('Inbus');
+  const shape = { fox: edge(R, big ? 5 : 4, big ? 12 : 9), rockshox: edge(R, 2, big ? 30 : 24), ohlins: edge(R, 6, 6) }[u.b] || edge(R, 3, big ? 18 : 14);
   let ticks = ''; for (let i = p.min; i <= p.max; i++) { const a = ang(p, i) * Math.PI / 180, x = Math.sin(a), y = -Math.cos(a); ticks += `<path data-i="${i}" d="M${(x * 45).toFixed(1)} ${(y * 45).toFixed(1)}L${(x * 52).toFixed(1)} ${(y * 52).toFixed(1)}"/>`; }
   return `<svg viewBox="-66 -58 132 104" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>
 <g id="t-${p.id}" stroke="var(--cmp)" stroke-width="2" stroke-linecap="round">${ticks}</g>
@@ -204,7 +207,7 @@ function logs() {
     const tags = !ft ? '<span>andere Gabel oder anderer Dämpfer</span>' : prev ? d.map(p => `<span>${long(p)} ${val(p, q[p.id])} → <b>${val(p, a[p.id])}</b></span>`).join('') || '<span>unverändert</span>' : P.filter(p => !p.opts || a[p.id]).map(p => `<span>${long(p)} <b>${val(p, a[p.id])}</b></span>`).join('');
     const nt = ['f', 'r'].flatMap(e => [x.cond?.['s' + e] && `Sag ${SE[e]} ${sagT(e, x.cond['s' + e])}${Math.abs(x.cond['s' + e].v - x.s[e + 'p']) > .05 ? ' bei ' + num(x.cond['s' + e].v) : ''}`, x.cond?.['d' + e] && `Durchschlag ${e === 'f' ? 'vorn' : 'hinten'} ${DN[x.cond['d' + e]]}`]).filter(Boolean), XU = E.FORKS[x.fork] && E.SHOCKS[x.shock] && E.units({ ...x, adj: {} });
     return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3>${XU ? `<p class="s">${esc(XU.f.n)}, ${esc(XU.r.n)}</p>` : ''}${nt.length ? `<div class="tags" style="margin-bottom:4px">${nt.map(q => `<span><b>${q}</b></span>`).join('')}</div>` : ''}<div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).join('') : '<p>Noch kein Eintrag. Stell deine Werte ein und tipp unten auf „Eintragen“.</p>';
-  $('unitnote').innerHTML = [f, r].map(u => `<b>${esc(u.n)}:</b> ${{ h: 'Tabelle des Herstellers.', r: 'Tabelle eines Radherstellers.', m: 'Kein Tabellenwert des Herstellers.' }[u.q]} ${esc(u.note || '')}`).join('<br>') + (r.coil ? '<br>Die Federhärte hinten ist aus Gewicht, Federweg, Hub und Ziel-Sag gerechnet.' : '');
+  $('unitnote').innerHTML = [f, r].map(u => `<b>${esc(u.n)}:</b> ${{ h: 'Tabelle des Herstellers.', r: 'Tabelle eines Radherstellers.', m: 'Kein Tabellenwert des Herstellers.' }[u.q]} ${esc(u.note || '')} Klickzahlen: ${{ h: 'vom Hersteller', r: 'aus der Tabelle eines Radherstellers', t: 'aus einem Test oder nachgezählt', m: 'ungeprüft, zähl bitte nach' }[u.cq || 'm']}.`).join('<br>') + (r.coil ? '<br>Die Federhärte hinten ist aus Gewicht, Federweg, Hub und Ziel-Sag gerechnet.' : '');
   $('src').innerHTML = [...new Set([...f.src, ...r.src, 'com'])].map(k => `<li><a href="${E.SRC[k][1]}">${esc(E.SRC[k][0])}</a></li>`).join('');
 }
 
@@ -376,9 +379,12 @@ on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, $
 
 // ---------- Rad anlegen und bearbeiten ----------
 let ed = null, isNew = false;
-const BR = [['fox', 'Fox'], ['rockshox', 'RockShox'], ['ohlins', 'Öhlins']], opts = (o, v) => o.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
-const DEF = { dh: { fox: ['fox40', 'x2new'], rockshox: ['boxxer', 'vivid'], ohlins: ['dh38', 'ttx22'] }, x: { fox: ['fox38', 'x2new'], rockshox: ['zeb', 'vivid'], ohlins: ['rxf38', 'ttx22'] }, trail: { fox: ['fox36', 'x2new'], rockshox: ['lyrik22', 'vivid'], ohlins: ['any_ohlins', 'ttxair'] } };
-const def = (t, b) => (DEF[t] || DEF.x)[b];
+const BR = E.BRANDS, opts = (o, v) => o.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
+// Vorauswahl je Typ (Wunsch Daniel): DH Fox 40 mit Coil, Reign Fox 36 mit Float X, Scor ZEB mit Super Deluxe
+const NEU = { dh: ['fox40', 'dhx2'], enduro: ['fox36', 'floatx'], eenduro: ['zeb', 'sdu23'], trail: ['fox36', 'floatx'] };
+const DEF = { dh: { fox: ['fox40', 'x2new'], rockshox: ['boxxer', 'vivid'], ohlins: ['dh38', 'ttx22'] }, x: { fox: ['fox38', 'x2new'], rockshox: ['zeb', 'vivid'], ohlins: ['rxf38', 'ttx22'] }, trail: { fox: ['fox36', 'floatx'], rockshox: ['lyrik23', 'sdu23'], ohlins: ['rxf36', 'ttxair'] } };
+const any1 = (o, b) => Object.keys(o).find(k => o[k].b === b), fit = (b, t) => Object.keys(E.FORKS).find(k => E.FORKS[k].b === b && !k.startsWith('any') && E.FORKS[k].tr[0] <= E.TYPES[t].f && E.FORKS[k].tr[1] >= E.TYPES[t].f) || 'any_' + b;
+const def = (t, b) => (DEF[t] || DEF.x)[b] || [fit(b, t), any1(E.SHOCKS, b)];
 function fields() { $('ety').innerHTML = seg(Object.entries(E.TYPES).map(([k, v]) => [k, v.n]), v => v === ed.type, 'data-ty'); parts(); }
 function parts() {
   const m = (o, b) => Object.entries(o).filter(([, v]) => v.b === b).map(([k, v]) => [k, v.n]), F = E.FORKS[ed.fork], R = E.SHOCKS[ed.shock];
@@ -390,22 +396,34 @@ function parts() {
 const AN = { lsc: 'Low-Speed', hsc: 'High-Speed', lsr: 'Low-Speed', hsr: 'High-Speed' };
 function adjForm(e) {
   const a = ed.adj[e], row = (n, lo, hi) => { const c = (a[lo] ? 1 : 0) + (a[hi] ? 1 : 0); return `<div class="ax"><strong>${ICON(lo === 'lsc' ? 'comp' : 'reb')}${n}</strong><div class="seg">${seg([[0, 'keine'], [1, 'eine'], [2, 'Low + High']], v => v === c, `data-an="${e}" data-lo="${lo}" data-hi="${hi}" data-v`)}</div>${c ? `<div class="axk">${[lo, hi].slice(0, c).map(k => `<label>${c === 2 ? AN[k] + ', ' : ''}Klicks<input class="f" type="number" min="1" max="60" step="1" required inputmode="numeric" data-ak="${e}" data-k="${k}" value="${a[k]}"></label>`).join('')}</div>` : ''}</div>`; };
-  $('adj-' + e).innerHTML = row('Druckstufe (Compression)', 'lsc', 'hsc') + row('Zugstufe (Rebound)', 'lsr', 'hsr');
+  $('adj-' + e).innerHTML = row('Druckstufe (Compression)', 'lsc', 'hsc') + row('Zugstufe (Rebound)', 'lsr', 'hsr'); cqShow(e);
 }
+const CQ = { h: 'vom Hersteller', r: 'aus der Tabelle eines Radherstellers', t: 'aus einem Test oder nachgezählt', m: 'ungeprüft, zähl bitte nach' };
+function cqShow(e) {
+  const u = e === 'f' ? E.FORKS[ed.fork] : E.SHOCKS[ed.shock], ch = JSON.stringify(ed.adj[e]) !== JSON.stringify(E.adjOf(u));
+  $('cq-' + e).innerHTML = (ch ? '<b>Klickzahlen: von dir geändert.</b>' : `<b>Klickzahlen: ${CQ[u.cq || 'm']}.</b>`) + (u.note ? ' ' + esc(u.note) : '') + (ch ? `<br><button type="button" data-cr="${e}">Zurück auf die Werte vom Modell</button>` : '');
+}
+$('dlg').addEventListener('click', ev => { const e = ev.target.closest('[data-cr]')?.dataset.cr; if (e) { adjNew(e); adjForm(e); } });
+// Modellsuche über alle Marken
+for (const [q, o, k, r] of [['efq', E.FORKS, 'fork', 'efr'], ['erq', E.SHOCKS, 'shock', 'err_']]) {
+  on(q, 'input', ev => { const w = ev.target.value.toLowerCase().split(/\s+/).filter(Boolean); $(r).innerHTML = w.length ? Object.entries(o).filter(([, v]) => w.every(x => v.n.toLowerCase().includes(x))).slice(0, 8).map(([i, v]) => `<button type="button" data-m="${i}">${esc(v.n)}</button>`).join('') || '<span class="s">Nichts gefunden. Wähl unten „Andere Marke“ und trag den Namen ein.</span>' : ''; });
+  on(r, 'click', ev => { const m = ev.target.closest('[data-m]')?.dataset.m; if (!m) return; ed[k] = m; $(q).value = ''; $(r).innerHTML = ''; adjNew(k === 'fork' ? 'f' : 'r'); k === 'fork' ? clr('c1v', 'c1m') : clr('c2v', 'c2m'); parts(); if (k === 'fork') travel(); });
+}
+$('dlg').addEventListener('keydown', ev => { if (ev.key === 'Enter' && /^e[fr]q$/.test(ev.target.id)) { ev.preventDefault(); ({ efq: $('efr'), erq: $('err_') })[ev.target.id].querySelector('button')?.click(); } });
 const adjNew = e => { ed.adj = { ...ed.adj, [e]: E.adjOf(e === 'f' ? E.FORKS[ed.fork] : E.SHOCKS[ed.shock]) }; };
 $('dlg').addEventListener('click', ev => {
   const t = ev.target.closest('[data-an]'); if (!t) return; const d = t.dataset, a = ed.adj[d.an], m = E.adjOf(d.an === 'f' ? E.FORKS[ed.fork] : E.SHOCKS[ed.shock]), c = +d.v;
   a[d.lo] = c ? a[d.lo] || m[d.lo] || 12 : 0; a[d.hi] = c === 2 ? a[d.hi] || m[d.hi] || (d.hi === 'hsr' ? 8 : 5) : 0; adjForm(d.an); $('adj-' + d.an).querySelector(`[data-lo=${d.lo}][data-v="${c}"]`).focus({ preventScroll: true });
 });
-$('dlg').addEventListener('input', ev => { const d = ev.target.dataset; if (ev.target.id === 'efn') ed.fn = ev.target.value.trim(); if (ev.target.id === 'ern') ed.rn = ev.target.value.trim(); if (d.ak) ed.adj[d.ak][d.k] = Math.round(+ev.target.value) || ed.adj[d.ak][d.k]; });
+$('dlg').addEventListener('input', ev => { const d = ev.target.dataset; if (ev.target.id === 'efn') ed.fn = ev.target.value.trim(); if (ev.target.id === 'ern') ed.rn = ev.target.value.trim(); if (d.ak) { ed.adj[d.ak][d.k] = Math.round(+ev.target.value) || ed.adj[d.ak][d.k]; cqShow(d.ak); } });
 const NF = { ew: 'rider', ek: 'kg', ef: 'f', er: 'r', es: 'stroke', ep: 'prog' };
-function open_(b, n) { ed = copyOf(b); const U = E.units(b); ed.adj = { f: E.adjOf(U.f), r: E.adjOf(U.r) }; isNew = n; $('dt').textContent = n ? 'Rad anlegen' : 'Rad ändern'; $('new').hidden = n; $('en').value = b.name; for (const k in NF) $(k).value = b[NF[k]]; const c = b.cal; $('c1v').value = c.fv || ''; $('c1m').value = c.fmm || ''; $('c2v').value = c.rv || ''; $('c2m').value = c.rmm || ''; $('del').hidden = $('dup').hidden = n; $('del').textContent = 'Löschen'; $('err').textContent = ''; fields(); $('dlg').showModal(); $('dlg').scrollTop = 0; }
+function open_(b, n) { ed = copyOf(b); const U = E.units(b); ed.adj = { f: E.adjOf(U.f), r: E.adjOf(U.r) }; isNew = n; $('dt').textContent = n ? 'Rad anlegen' : 'Rad ändern'; $('new').hidden = n; $('en').value = b.name; for (const k in NF) $(k).value = b[NF[k]]; const c = b.cal; $('c1v').value = c.fv || ''; $('c1m').value = c.fmm || ''; $('c2v').value = c.rv || ''; $('c2m').value = c.rmm || ''; $('del').hidden = $('dup').hidden = n; $('del').textContent = 'Löschen'; $('err').textContent = ''; $('efq').value = $('erq').value = $('efr').innerHTML = $('err_').innerHTML = ''; fields(); $('dlg').showModal(); $('dlg').scrollTop = 0; }
 const travel = () => { const F = E.FORKS[ed.fork].tr, v = Math.max(F[0], Math.min(F[1], +$('ef').value || E.TYPES[ed.type].f)); $('ef').value = ed.type === 'dh' && ed.fork === 'fox40' && v === 200 ? 203 : v; };
-on('ety', 'click', ev => { const t = ev.target.closest('button')?.dataset.ty; if (!t) return; ed.type = t; const T = E.TYPES[t]; $('ek').value = T.kg; $('ef').value = T.f; $('er').value = T.r; $('es').value = T.st; $('ep').value = T.prog; ed.fork = def(t, E.FORKS[ed.fork].b)[0]; ed.shock = def(t, E.SHOCKS[ed.shock].b)[1]; adjNew('f'); adjNew('r'); for (const i of ['c1v', 'c1m', 'c2v', 'c2m']) $(i).value = ''; fields(); travel(); });
+on('ety', 'click', ev => { const t = ev.target.closest('button')?.dataset.ty; if (!t) return; ed.type = t; const T = E.TYPES[t]; $('ek').value = T.kg; $('ef').value = T.f; $('er').value = T.r; $('es').value = T.st; $('ep').value = T.prog; [ed.fork, ed.shock] = isNew && NEU[t] ? NEU[t] : [def(t, E.FORKS[ed.fork].b)[0], def(t, E.SHOCKS[ed.shock].b)[1]]; adjNew('f'); adjNew('r'); for (const i of ['c1v', 'c1m', 'c2v', 'c2m']) $(i).value = ''; fields(); travel(); });
 const clr = (...a) => a.forEach(i => $(i).value = '');
 on('efb', 'change', e => { ed.fork = def(ed.type, e.target.value)[0]; adjNew('f'); clr('c1v', 'c1m'); parts(); travel(); }); on('erb', 'change', e => { ed.shock = def(ed.type, e.target.value)[1]; adjNew('r'); clr('c2v', 'c2m'); parts(); });
 on('efm', 'change', e => { ed.fork = e.target.value; adjNew('f'); clr('c1v', 'c1m'); parts(); travel(); }); on('erm', 'change', e => { ed.shock = e.target.value; adjNew('r'); clr('c2v', 'c2m'); parts(); });
-const fresh = () => { if ($('dlg').open) $('dlg').close(); open_(mk('dh', '', 'fox40', 'x2new', { rider: bike().rider, f: 203 }), true); }; on('new', 'click', fresh);
+const fresh = () => { if ($('dlg').open) $('dlg').close(); open_(mk('dh', '', ...NEU.dh, { rider: bike().rider, f: 203 }), true); }; on('new', 'click', fresh);
 on('edit', 'click', () => open_(bike(), false)); on('cancel', 'click', () => $('dlg').close());
 on('bf', 'submit', ev => {
   ev.preventDefault(); const o = ed, c = [+$('c1v').value, +$('c1m').value, +$('c2v').value, +$('c2m').value]; o.name = $('en').value.trim(); if (!o.name) { $('err').textContent = 'Gib dem Rad einen Namen.'; return; }
