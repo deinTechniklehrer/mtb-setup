@@ -196,5 +196,10 @@ M1012 800C1014 786 1026 776 1042 768L1190 684L1400 551C1430 536 1460 540 1448 56
 <g fill="none">${disc(B.rd.slice(0, 2), B.rd[2])}${wheel(B.rw.slice(0, 2), B.rw[2], B.rw[3])}${disc(B.fd.slice(0, 2), B.fd[2])}${wheel(B.fw.slice(0, 2), B.fw[2], B.fw[3])}</g>
 <g ${G}>${B.ca ? caliper(...B.ca) + `<path d="${B.ho}" stroke="#15191b" stroke-width="7"/>` : ''}${B.mid().replace('@SH@', () => sh)}</g>${B.back ? '' : sh}<g ${G}>${B.aft ? B.aft() : ''}${B.top()}${B.bar ? B.bar() : ''}</g>${fork(fid, B)}<g ${G}>${B.hd ? cockpit(B.hd) : B.bar2()}</g>`;
   }
-  return { svg, SHK, FRK, geo: BIKES };
+  // Zeichnung zu einem Modell, sonst die Zeichnung des Radtyps
+  const DRAW = { supv5: 'dh', supv52: 'dh', reign: 'enduro', scor: 'eenduro', hightower: 'trail' }, of = (m, t) => DRAW[m] || (BIKES[m] ? m : t);
+  // Kleine Bilder für die Auswahl: gleiche Zeichnung, eigene Ids je Rad
+  const symbols = () => Object.keys(BIKES).map(k => { const B = BIKES[k]; return `<symbol id="pk-${k}" viewBox="${B.box.join(' ')}">${svg(k, B.fk.up && k in TWO ? 'fox40' : 'fox36', k in TWO ? 'dhx2' : 'floatx').replace(/id="(\w+)"/g, `id="${k}-$1"`).replace(/url\(#(\w+)\)/g, `url(#${k}-$1)`)}</symbol>`; }).join('');
+  const TWO = { dh: 1 };
+  return { svg, SHK, FRK, geo: BIKES, of, symbols, own: m => !!(DRAW[m] || BIKES[m]) };
 })();
