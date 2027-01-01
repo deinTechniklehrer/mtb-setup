@@ -62,24 +62,26 @@ let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add(
 let C = {};
 const fits = (b, x) => x.fork === b.fork && x.shock === b.shock;
 const full = (o, P, B) => { const s = { ...B.s }; for (const p of P) if (Number.isFinite(o[p.id])) s[p.id] = Math.min(p.max, Math.max(p.min, o[p.id])); return s; };
-const diff = (P, a, b) => P.filter(p => Math.abs(a[p.id] - b[p.id]) > 1e-6);
+const PSI = 14.50377; // 1 bar in psi. Gespeichert wird der Reifendruck immer in bar
+const diff = (P, a, b) => P.filter(p => p.psi ? Math.round(a[p.id] * PSI) !== Math.round(b[p.id] * PSI) : Math.abs(a[p.id] - b[p.id]) > 1e-6);
 function calc() {
-  const b = bike(), P = E.params(b), B = E.base(b), last = b.saves.find(x => fits(b, x));
+  const b = bike(), P = E.params(b), B = E.base(b); if (S.ui.ty === 'psi') for (const p of P) if (p.u === 'bar') { p.u = 'psi'; p.psi = 1; p.st = 1; }
+  const last = b.saves.find(x => fits(b, x));
   C = { b, P, B, last, s: full(b.ov, P, B) }; C.ls = last ? full(last.s, P, B) : B.s; C.d = diff(P, C.ls, C.s);
   C.rec = E.recommend(b, b.cond, C.ls, last ? last.cond : cond0()); C.sag = E.sag(b, B, C.s);
 }
 
 // ---------- Übersicht ----------
-const SH = { l: 'LSC', h: 'HSC', r: 'LSR', R: 'HSR' }, val = (p, v) => p.opts ? p.opts[v] : num(v, p.d && p.st < 1 ? p.d : 0), TN = b => E.TYPES[b.type].n;
-const short = p => p.click ? SH[p.id[1]] : { fp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, rp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, fr2: 'Ramp-up', ft: 'Spacer', rt: p.n === 'Tokens' ? 'Tokens' : 'Spacer', tf: 'Reifen vorn', tr: 'Reifen hint.', bf: 'Belag vorn', br: 'Belag hint.' }[p.id];
+const SH = { l: 'LSC', h: 'HSC', r: 'LSR', R: 'HSR' }, val = (p, v) => p.opts ? p.opts[v] : p.psi ? num(Math.round(v * PSI)) : num(v, p.d && p.st < 1 ? p.d : 0), TN = b => E.TYPES[b.type].n;
+const short = p => p.click ? p.one ? p.id[1] === 'r' ? 'Rebound' : 'Compr.' : SH[p.id[1]] : { fp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, rp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, fr2: 'Ramp-up', ft: 'Spacer', rt: p.n === 'Tokens' ? 'Tokens' : 'Spacer', tf: 'Reifen vorn', tr: 'Reifen hint.', bf: 'Belag vorn', br: 'Belag hint.' }[p.id];
 const long = p => (p.w ? '' : p.e === 'f' ? 'Gabel ' : 'Dämpfer ') + short(p);
 const PS = ['–', 'Organ.', 'Semi', 'Metall', 'Sinter'], ORD = ['h', 'l', 'R', 'r'];
 const IC = p => p.click ? 'lh'.includes(p.id[1]) ? 'comp' : 'reb' : p.w ? p.opts ? 'pad' : 'tyre' : p.id[1] === 'p' ? p.u === 'psi' ? 'gauge' : 'spring' : p.id === 'fr2' ? 'curve' : 'token';
-const cell = (p, c = '', st = '') => `<button type="button" data-go="${p.id}" class="${c} ${p.click ? 'lh'.includes(p.id[1]) ? 'co' : 're' : ''} ${C.d.includes(p) ? 'ch' : ''} ${sel === p.id ? 'sel' : ''}" style="--c:var(--${p.e});${st}" aria-label="${esc(long(p))} ${val(p, C.s[p.id])}, einstellen">${ICON(IC(p))}<b${p.opts ? ' class="t"' : ''}>${p.opts ? PS[C.s[p.id]] : val(p, C.s[p.id])}</b><i>${p.w ? p.opts ? 'Belag' : 'bar' : short(p)}</i></button>`;
+const cell = (p, c = '', st = '') => `<button type="button" data-go="${p.id}" class="${c} ${p.click ? 'lh'.includes(p.id[1]) ? 'co' : 're' : ''} ${C.d.includes(p) ? 'ch' : ''} ${sel === p.id ? 'sel' : ''}" style="--c:var(--${p.e});${st}" aria-label="${esc(long(p))} ${val(p, C.s[p.id])}, einstellen">${ICON(IC(p))}<b${p.opts ? ' class="t"' : ''}>${p.opts ? PS[C.s[p.id]] : val(p, C.s[p.id])}</b><i>${p.w ? p.opts ? 'Belag' : p.u : short(p)}</i></button>`;
 let sel = '';
 function summary() {
   const { b, P, s, sag } = C, by = id => P.find(p => p.id === id);
-  $('blk').innerHTML = ['r', 'f'].map(e => { const u = E.units(b)[e], x = e === 'f' ? sag.f : sag.r, cl = ORD.map(k => by(e + k)).filter(Boolean), sp = [by(e + 'p'), by('fr2') && e === 'f' && by('fr2'), by(e + 't')].filter(Boolean); return `<div class="bx"><h2>${ICON(e === 'f' ? 'fork' : 'shock')}${e === 'f' ? 'Gabel' : 'Dämpfer'}<span title="gerechneter Sag">Sag ${num(x * 100)} %</span></h2><div class="cells">${cl.map(p => cell(p, cl.length === 3 && p.id[1] === 'r' ? 'w' : '')).join('')}${sp.map((p, i) => cell(p, 'w', sp.length === 1 ? 'grid-column:1/-1' : '')).join('')}</div></div>`; }).join('');
+  $('blk').innerHTML = ['r', 'f'].map(e => { const u = E.units(b)[e], x = e === 'f' ? sag.f : sag.r, cl = ORD.map(k => by(e + k)).filter(Boolean), sp = [by(e + 'p'), by('fr2') && e === 'f' && by('fr2'), by(e + 't')].filter(Boolean); return `<div class="bx"><h2>${ICON(e === 'f' ? 'fork' : 'shock')}${e === 'f' ? 'Gabel' : 'Dämpfer'}<span title="gerechneter Sag">Sag ${num(x * 100)} %</span></h2><div class="cells">${cl.map(p => { const g = cl.filter(q => 'lh'.includes(q.id[1]) === 'lh'.includes(p.id[1])).length, n = (g === cl.length ? 4 : 2) / g; return cell(p, n > 1 ? 'w' : '', n > 1 ? 'grid-column:span ' + n : ''); }).join('')}${sp.map((p, i) => cell(p, 'w', sp.length === 1 ? 'grid-column:1/-1' : '')).join('')}</div></div>`; }).join('');
   $('tyr').innerHTML = ['r', 'f'].map(e => `<div class="bx"><h2>${ICON('tyre')}${e === 'f' ? 'Vorderrad' : 'Hinterrad'}</h2><div class="cells">${cell(by('t' + e), 'w') + cell(by('b' + e), 'w')}</div></div>`).join('');
   const pt = S.ui.tab === 'tei', lk = b.parts.filter(short_).length; $('bar').classList.toggle('pt', pt);
   const d = C.d, t = d.map(p => `${long(p)} ${val(p, C.ls[p.id])} → ${val(p, s[p.id])}`).join(', ');
@@ -104,20 +106,21 @@ function knob(p, u) {
   const k = p.id[1], c = COL[u.b][k], id = 'kg' + p.id, big = k === 'h' || k === 'R', R = big ? 37 : 31, t = tool(p, u), sock = t.includes('Inbus');
   const shape = { fox: edge(R, big ? 5 : 4, big ? 12 : 9), rockshox: edge(R, 2, big ? 30 : 24), ohlins: edge(R, 6, 6) }[u.b];
   let ticks = ''; for (let i = p.min; i <= p.max; i++) { const a = ang(p, i) * Math.PI / 180, x = Math.sin(a), y = -Math.cos(a); ticks += `<path data-i="${i}" d="M${(x * 45).toFixed(1)} ${(y * 45).toFixed(1)}L${(x * 52).toFixed(1)} ${(y * 52).toFixed(1)}"/>`; }
-  return `<svg viewBox="-66 -58 132 112" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>
-<g id="t-${p.id}" stroke="var(--cmp)" stroke-width="2" stroke-linecap="round">${ticks}</g><text x="-50" y="50" text-anchor="middle">auf</text><text x="50" y="50" text-anchor="middle">zu</text>
-<circle r="${R + 3}" fill="#0b0e0f" opacity=".22" cy="3"/><g class="rot" id="k-${p.id}"><path d="${shape}" fill="url(#${id})" stroke="#0b0e0f" stroke-width="1.5"/>${sock ? `<circle r="${R * .62}" fill="#0b0e0f" opacity=".28"/><path d="${hex(p.id[1] === 'h' ? 14 : 9)}" fill="#0b0e0f"/>` : u.b === 'rockshox' && !big ? `<rect x="-6" y="${-R + 3}" width="12" height="${2 * R - 6}" rx="5" fill="#fff" opacity=".17"/>` : `<circle r="${R * .58}" fill="#fff" opacity=".13"/><circle r="${R * .58}" fill="none" stroke="#0b0e0f" stroke-opacity=".4"/>`}<path d="M0 ${-R + 3}V${-R + (sock ? 11 : 17)}" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+  return `<svg viewBox="-66 -58 132 104" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>
+<g id="t-${p.id}" stroke="var(--cmp)" stroke-width="2" stroke-linecap="round">${ticks}</g>
+<circle r="${R + 3}" fill="#0b0e0f" opacity=".22" cy="3"/><g class="rot" id="k-${p.id}"><path d="${shape}" fill="url(#${id})" stroke="#0b0e0f" stroke-width="1.5"/>${sock ? `<circle r="${R * .62}" fill="#0b0e0f" opacity=".28"/><path d="${hex(p.id[1] === 'h' ? 14 : 9)}" fill="#0b0e0f"/>` : u.b === 'rockshox' && !big ? `<rect x="-6" y="${-R + 3}" width="12" height="${2 * R - 6}" rx="5" fill="#fff" opacity=".17"/>` : `<circle r="${R * .58}" fill="#fff" opacity=".13"/><circle r="${R * .58}" fill="none" stroke="#0b0e0f" stroke-opacity=".4"/>`}<path d="M0 ${-R + 3}V${-R + (sock ? 11 : 17)}" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g><circle class="grab" data-turn="${p.id}" r="55"/></svg>`;
 }
 const NM = { h: ['High-Speed', 'Druckstufe'], l: ['Low-Speed', 'Druckstufe'], R: ['High-Speed', 'Zugstufe'], r: ['Low-Speed', 'Zugstufe'] };
-const step = (p, lab) => `<div class="st"><button type="button" data-s="${p.id}" data-d="-1" aria-label="${esc(lab)} minus">−</button><input id="i-${p.id}" data-p="${p.id}" inputmode="${p.st < 1 ? 'decimal' : 'numeric'}" autocomplete="off" aria-label="${esc(lab)}"><button type="button" data-s="${p.id}" data-d="1" aria-label="${esc(lab)} plus">+</button></div>`;
+// Am Knopf steht links „auf“, rechts „zu“: Plus (auf) sitzt deshalb links, Minus (zu) rechts
+const step = (p, lab) => { const bt = (d, z) => `<button type="button" data-s="${p.id}" data-d="${d}" aria-label="${esc(lab)} ${p.click ? d > 0 ? 'auf' : 'zu' : d > 0 ? 'plus' : 'minus'}">${z}</button>`, m = bt(-1, '−'), q = bt(1, '+'); return `<div class="st">${p.click ? q : m}<input id="i-${p.id}" data-p="${p.id}" inputmode="${p.st < 1 ? 'decimal' : 'numeric'}" autocomplete="off" aria-label="${esc(lab)}">${p.click ? m : q}</div>`; };
 function panels() {
   const { b, P } = C, U = E.units(b);
   for (const e of ['f', 'r']) {
-    const u = U[e], ks = ORD.map(k => P.find(p => p.id === e + k)).filter(Boolean), one = !u.adj.hsr;
-    $('p' + e).innerHTML = `<div class="ph">${ICON(e === 'f' ? 'fork' : 'shock')}<div><h3>${e === 'f' ? 'Gabel' : 'Dämpfer'}</h3><p class="s">${esc(u.n)}</p></div><button type="button" data-chg>Wechseln</button></div><div class="kn">` + ks.map(p => { const n = NM[p.id[1]], a = one && p.id[1] === 'r' ? ['Zugstufe', 'Rebound'] : n, t = tool(p, u); return `<div class="k ${'lh'.includes(p.id[1]) ? 'co' : 're'}" id="c-${p.id}"${one && p.id[1] === 'r' ? ' style="grid-column:1/-1"' : ''}><strong>${ICON(IC(p))}${a[0]}</strong><span class="s">${a[1]}${t ? ', ' + t : ''}</span>${knob(p, u)}${step(p, long(p))}<p class="hint"><span>zu, ${/[rR]/.test(p.id[1]) ? 'langsam' : 'fest'}</span><i id="h-${p.id}"></i><span>auf, ${/[rR]/.test(p.id[1]) ? 'schnell' : 'weich'}</span></p></div>`; }).join('') + '</div><div class="lns">' + P.filter(p => p.e === e && !p.click && !p.w).map(p => `<div class="ln" id="c-${p.id}"><div><strong>${ICON(IC(p))}${p.n}</strong><span class="s">${p.u === 'Stück' ? 'höchstens ' + p.max : p.u}<span id="h-${p.id}"></span></span></div>${step(p, long(p))}</div>`).join('') + (e === 'r' && u.coil ? '<div class="chips" id="spr"></div>' : '') + '</div>';
+    const u = U[e], ks = ORD.map(k => P.find(p => p.id === e + k)).filter(Boolean);
+    $('p' + e).innerHTML = `<div class="ph">${ICON(e === 'f' ? 'fork' : 'shock')}<div><h3>${e === 'f' ? 'Gabel' : 'Dämpfer'}</h3><p class="s">${esc(u.n)}</p></div><button type="button" data-chg>Wechseln</button></div><div class="kn">` + ks.map(p => { const n = NM[p.id[1]], a = p.one ? p.id[1] === 'r' ? ['Zugstufe', 'Rebound'] : ['Druckstufe', 'Compression'] : n, t = tool(p, u); return `<div class="k ${'lh'.includes(p.id[1]) ? 'co' : 're'}" id="c-${p.id}"${p.one ? ' style="grid-column:1/-1"' : ''}><strong>${ICON(IC(p))}${a[0]}</strong><span class="s">${a[1]}${t ? ', ' + t : ''}</span>${knob(p, u)}<p class="hint"><span>auf <small>(${/[rR]/.test(p.id[1]) ? 'schnell' : 'weich'})</small></span><span>zu <small>(${/[rR]/.test(p.id[1]) ? 'langsam' : 'hart'})</small></span></p>${step(p, long(p))}<p class="un" id="h-${p.id}"></p></div>`; }).join('') + '</div><div class="lns">' + P.filter(p => p.e === e && !p.click && !p.w).map(p => `<div class="ln" id="c-${p.id}"><div><strong>${ICON(IC(p))}${p.n}</strong><span class="s">${p.u === 'Stück' ? 'höchstens ' + p.max : p.u}<span id="h-${p.id}"></span></span></div>${step(p, long(p))}</div>`).join('') + (e === 'r' && u.coil ? '<div class="chips" id="spr"></div>' : '') + '</div>';
   }
-  const one = e => { const t = P.find(p => p.id === 't' + e), k = P.find(p => p.id === 'b' + e); return `<div class="wb"><h3>${ICON('tyre')}${e === 'f' ? 'Vorderrad' : 'Hinterrad'}</h3><div class="ln" id="c-${t.id}"><div><strong>${ICON('gauge')}Reifendruck</strong><span class="s">bar<span id="h-${t.id}"></span></span></div>${step(t, long(t))}</div><div id="c-${k.id}" style="padding-top:12px"><strong>${ICON('pad')} Bremsbelag</strong><span class="s" id="h-${k.id}"></span><div class="pads">${seg(k.opts.map((n, i) => [i, n]).slice(1), () => false, `data-pad="${k.id}" data-v`)}</div></div></div>`; };
-  $('pw').innerHTML = '<div class="wh">' + one('r') + one('f') + '</div>';
+  const one = e => { const t = P.find(p => p.id === 't' + e), k = P.find(p => p.id === 'b' + e); return `<div class="wb"><h3>${ICON('tyre')}${e === 'f' ? 'Vorderrad' : 'Hinterrad'}</h3><div class="ln" id="c-${t.id}"><div><strong>${ICON('gauge')}Reifendruck</strong><span class="s">${t.u}<span id="h-${t.id}"></span></span></div>${step(t, long(t))}</div><div id="c-${k.id}" style="padding-top:12px"><strong>${ICON('pad')} Bremsbelag</strong><span class="s" id="h-${k.id}"></span><div class="pads">${seg(k.opts.map((n, i) => [i, n]).slice(1), () => false, `data-pad="${k.id}" data-v`)}</div></div></div>`; };
+  $('pw').innerHTML = `<div class="head" style="margin:0 0 10px"><span class="s">Reifendruck in</span><div class="seg un2">${seg([['bar', 'bar'], ['psi', 'psi']], v => v === (S.ui.ty || 'bar'), 'data-ty2')}</div></div><div class="wh">` + one('r') + one('f') + '</div>';
 }
 function values() {
   const { b, P, B, s, ls } = C, U = E.units(b), c = b.cond; if ($('spr')) { const l = b.parts.filter(x => x.cat === 'feder' && x.rate); $('spr').innerHTML = `<span class="s" style="width:100%">${l.length ? 'Deine Federn, tippen zum Einbauen' : 'Welche Federn hast du da? Trag sie mit Härte und Bestand ein.'}</span>` + [...l].sort((x, y) => x.rate - y.rate).map(x => `<button type="button" data-spr="${+x.rate}" class="${+x.rate === s.rp ? 'on' : ''}" aria-pressed="${+x.rate === s.rp}">${num(x.rate)}</button>`).join('') + `<button type="button" class="ib" data-pnew="feder">${ICON('plus')}Feder</button>`; }
@@ -255,14 +258,29 @@ $('pcan').addEventListener('click', () => $('pd').close()); $('padd').addEventLi
 
 // ---------- Ereignisse ----------
 const on = (id, ev, f) => $(id).addEventListener(ev, f);
-function bump(id, d) { const p = C.P.find(x => x.id === id), v = +Math.min(p.max, Math.max(p.min, C.s[id] + d * p.st)).toFixed(2); if (v === C.s[id]) return false; bike().ov[id] = v; sel = id; try { navigator.vibrate?.(8); } catch (e) {} touch(); light(); return true; }
-const stop = () => { if (hold) { clearTimeout(hold.t); hold = null; if (late) all_(); } };
+function bump(id, d) { const p = C.P.find(x => x.id === id), v = +Math.min(p.max, Math.max(p.min, p.psi ? (Math.round(C.s[id] * PSI) + d) / PSI : C.s[id] + d * p.st)).toFixed(2); if (v === C.s[id]) return false; bike().ov[id] = v; sel = id; try { navigator.vibrate?.(8); } catch (e) {} touch(); light(); return true; }
+const stop = () => { if (hold) { clearTimeout(hold.t); document.querySelectorAll('.grab.on').forEach(x => x.classList.remove('on')); hold = null; if (late) all_(); } };
 document.addEventListener('pointerdown', ev => { const t = ev.target.closest('[data-s]'); if (!t || ev.button) return; stop(); mark(); const d = t.dataset; hold = { t: 0 }; if (!bump(d.s, +d.d)) msg('Anschlag'); let n = 0; const go = () => { if (!hold) return; if (!bump(d.s, +d.d)) return; n++; hold.t = setTimeout(go, n > 12 ? 45 : 110); }; hold.t = setTimeout(go, 420); });
+// Knopf anfassen und drehen: zählt nur die Drehung, beim Antippen springt nichts
+const dir = (ev, r) => Math.atan2(ev.clientX - r.x, r.y - ev.clientY) * 180 / Math.PI;
+document.addEventListener('pointerdown', ev => {
+  const t = ev.target.closest?.('[data-turn]'); if (!t || ev.button || hold) return; ev.preventDefault(); if (document.activeElement?.dataset?.p) document.activeElement.blur();
+  const q = t.getBoundingClientRect(), r = { x: q.left + q.width / 2, y: q.top + q.height / 2 }, id = t.dataset.turn, p = C.P.find(x => x.id === id);
+  hold = { t: 0, turn: ev.pointerId, id, p, r, a: dir(ev, r), sum: 0, v0: C.s[id], did: false }; try { t.setPointerCapture(ev.pointerId); } catch (e) {} t.classList.add('on');
+});
+document.addEventListener('touchstart', ev => { if (ev.target.closest?.('.grab')) ev.preventDefault(); }, { passive: false }); // sonst scrollt die Seite mit
+document.addEventListener('pointermove', ev => {
+  const h = hold; if (!h || h.turn !== ev.pointerId) return; if (Math.hypot(ev.clientX - h.r.x, ev.clientY - h.r.y) < 9) return;
+  const n = h.p.max - h.p.min, l = ev.getCoalescedEvents?.() || []; for (const q of l.length ? l : [ev]) { const a = dir(q, h.r); h.sum += ((a - h.a + 540) % 360) - 180; h.a = a; }
+  const hi = (h.v0 - h.p.min) * 260 / n, lo = (h.v0 - h.p.max) * 260 / n; h.sum = Math.min(hi, Math.max(lo, h.sum)); // am Anschlag nicht weiterzählen
+  const d = Math.round(h.v0 - h.sum * n / 260) - C.s[h.id]; if (!d) return; if (!h.did) { mark(); h.did = true; } bump(h.id, d / h.p.st);
+});
 for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, stop); document.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-s]')) ev.preventDefault(); });
 document.addEventListener('click', ev => {
   const t = ev.target.closest('button'); if (!t) return; const d = t.dataset, b = bike(), c = b.cond;
   if (d.s) { if (ev.detail === 0) { mark(); if (!bump(d.s, +d.d)) msg('Anschlag'); } }
   else if (d.tab) { show(d.tab); document.querySelector(`[data-tab=${d.tab}]`).focus({ preventScroll: true }); }
+  else if (d.ty2) { S.ui.ty = d.ty2; local(); calc(); panels(); light(); document.querySelector(`[data-ty2=${d.ty2}]`).focus({ preventScroll: true }); }
   else if ('chg' in d) open_(bike(), false);
   else if (d.spr) { mark(); b.ov.rp = +d.spr; sel = 'rp'; touch(); light(); msg('Feder eingebaut. Mit „Eintragen“ gilt sie.'); }
   else if (d.pnew) partDlg(null, d.pnew);
@@ -285,8 +303,8 @@ document.addEventListener('click', ev => {
 document.addEventListener('focusin', ev => { if (ev.target.dataset?.p) { sel = ev.target.dataset.p; ev.target.select(); } });
 document.addEventListener('keydown', ev => { const t = ev.target; if (!t.dataset?.p) return; if (ev.key === 'Enter') t.blur(); else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); mark(); bump(t.dataset.p, ev.key === 'ArrowUp' ? 1 : -1); t.value = val(C.P.find(x => x.id === t.dataset.p), C.s[t.dataset.p]); t.select(); } });
 document.addEventListener('change', ev => {
-  const t = ev.target; if (!t.dataset.p) return; const p = C.P.find(x => x.id === t.dataset.p), v = parseFloat(t.value.replace(',', '.'));
-  if (Number.isFinite(v)) { const q = +Math.min(p.max, Math.max(p.min, p.click || p.u === 'Stück' ? Math.round(v) : v)).toFixed(2); if (q !== v) msg(`Möglich sind ${val(p, p.min)} bis ${val(p, p.max)}`); if (q !== C.s[p.id]) { mark(); bike().ov[p.id] = q; touch(); } }
+  const t = ev.target; if (!t.dataset.p) return; const p = C.P.find(x => x.id === t.dataset.p), v = parseFloat(t.value.replace(',', '.')) / (p.psi ? PSI : 1);
+  if (Number.isFinite(v)) { const q = +Math.min(p.max, Math.max(p.min, p.click || p.u === 'Stück' ? Math.round(v) : v)).toFixed(2); if (Math.abs(q - v) > .006) msg(`Möglich sind ${val(p, p.min)} bis ${val(p, p.max)}`); if (q !== C.s[p.id]) { mark(); bike().ov[p.id] = q; touch(); } }
   light(); t.value = val(p, C.s[p.id]);
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (late && !busyUI()) all_(); }, 0));
@@ -318,15 +336,27 @@ function parts() {
   const m = (o, b) => Object.entries(o).filter(([, v]) => v.b === b).map(([k, v]) => [k, v.n]), F = E.FORKS[ed.fork], R = E.SHOCKS[ed.shock];
   $('efb').innerHTML = opts(BR, F.b); $('erb').innerHTML = opts(BR, R.b); $('efm').innerHTML = opts(m(E.FORKS, F.b), ed.fork); $('erm').innerHTML = opts(m(E.SHOCKS, R.b), ed.shock);
   $('l1').textContent = F.coil ? 'Federhärte Gabel, N/mm' : 'Druck Gabel dabei, psi'; $('l2').textContent = R.coil ? 'Federhärte Dämpfer, lb/in' : 'Druck Dämpfer dabei, psi';
-  $('ef').min = F.tr[0]; $('ef').max = F.tr[1];
+  $('ef').min = F.tr[0]; $('ef').max = F.tr[1]; adjForm('f'); adjForm('r');
 }
+// Welche Einsteller gibt es an diesem Rad?
+const AN = { lsc: 'Low-Speed', hsc: 'High-Speed', lsr: 'Low-Speed', hsr: 'High-Speed' };
+function adjForm(e) {
+  const a = ed.adj[e], row = (n, lo, hi) => { const c = (a[lo] ? 1 : 0) + (a[hi] ? 1 : 0); return `<div class="ax"><strong>${ICON(lo === 'lsc' ? 'comp' : 'reb')}${n}</strong><div class="seg">${seg([[0, 'keine'], [1, 'eine'], [2, 'Low + High']], v => v === c, `data-an="${e}" data-lo="${lo}" data-hi="${hi}" data-v`)}</div>${c ? `<div class="axk">${[lo, hi].slice(0, c).map(k => `<label>${c === 2 ? AN[k] + ', ' : ''}Klicks<input class="f" type="number" min="1" max="60" step="1" required inputmode="numeric" data-ak="${e}" data-k="${k}" value="${a[k]}"></label>`).join('')}</div>` : ''}</div>`; };
+  $('adj-' + e).innerHTML = row('Druckstufe (Compression)', 'lsc', 'hsc') + row('Zugstufe (Rebound)', 'lsr', 'hsr');
+}
+const adjNew = e => { ed.adj = { ...ed.adj, [e]: E.adjOf(e === 'f' ? E.FORKS[ed.fork] : E.SHOCKS[ed.shock]) }; };
+$('dlg').addEventListener('click', ev => {
+  const t = ev.target.closest('[data-an]'); if (!t) return; const d = t.dataset, a = ed.adj[d.an], m = E.adjOf(d.an === 'f' ? E.FORKS[ed.fork] : E.SHOCKS[ed.shock]), c = +d.v;
+  a[d.lo] = c ? a[d.lo] || m[d.lo] || 12 : 0; a[d.hi] = c === 2 ? a[d.hi] || m[d.hi] || (d.hi === 'hsr' ? 8 : 5) : 0; adjForm(d.an); $('adj-' + d.an).querySelector(`[data-lo=${d.lo}][data-v="${c}"]`).focus({ preventScroll: true });
+});
+$('dlg').addEventListener('input', ev => { const d = ev.target.dataset; if (d.ak) ed.adj[d.ak][d.k] = Math.round(+ev.target.value) || ed.adj[d.ak][d.k]; });
 const NF = { ew: 'rider', ek: 'kg', ef: 'f', er: 'r', es: 'stroke', ep: 'prog' };
-function open_(b, n) { ed = copyOf(b); isNew = n; $('dt').textContent = n ? 'Rad anlegen' : 'Rad ändern'; $('new').hidden = n; $('en').value = b.name; for (const k in NF) $(k).value = b[NF[k]]; const c = b.cal; $('c1v').value = c.fv || ''; $('c1m').value = c.fmm || ''; $('c2v').value = c.rv || ''; $('c2m').value = c.rmm || ''; $('del').hidden = $('dup').hidden = n; $('del').textContent = 'Löschen'; $('err').textContent = ''; fields(); $('dlg').showModal(); $('dlg').scrollTop = 0; }
+function open_(b, n) { ed = copyOf(b); const U = E.units(b); ed.adj = { f: E.adjOf(U.f), r: E.adjOf(U.r) }; isNew = n; $('dt').textContent = n ? 'Rad anlegen' : 'Rad ändern'; $('new').hidden = n; $('en').value = b.name; for (const k in NF) $(k).value = b[NF[k]]; const c = b.cal; $('c1v').value = c.fv || ''; $('c1m').value = c.fmm || ''; $('c2v').value = c.rv || ''; $('c2m').value = c.rmm || ''; $('del').hidden = $('dup').hidden = n; $('del').textContent = 'Löschen'; $('err').textContent = ''; fields(); $('dlg').showModal(); $('dlg').scrollTop = 0; }
 const travel = () => { const F = E.FORKS[ed.fork].tr, v = Math.max(F[0], Math.min(F[1], +$('ef').value || E.TYPES[ed.type].f)); $('ef').value = ed.type === 'dh' && ed.fork === 'fox40' && v === 200 ? 203 : v; };
-on('ety', 'click', ev => { const t = ev.target.closest('button')?.dataset.ty; if (!t) return; ed.type = t; const T = E.TYPES[t]; $('ek').value = T.kg; $('ef').value = T.f; $('er').value = T.r; $('es').value = T.st; $('ep').value = T.prog; ed.fork = def(t, E.FORKS[ed.fork].b)[0]; ed.shock = def(t, E.SHOCKS[ed.shock].b)[1]; for (const i of ['c1v', 'c1m', 'c2v', 'c2m']) $(i).value = ''; fields(); travel(); });
+on('ety', 'click', ev => { const t = ev.target.closest('button')?.dataset.ty; if (!t) return; ed.type = t; const T = E.TYPES[t]; $('ek').value = T.kg; $('ef').value = T.f; $('er').value = T.r; $('es').value = T.st; $('ep').value = T.prog; ed.fork = def(t, E.FORKS[ed.fork].b)[0]; ed.shock = def(t, E.SHOCKS[ed.shock].b)[1]; adjNew('f'); adjNew('r'); for (const i of ['c1v', 'c1m', 'c2v', 'c2m']) $(i).value = ''; fields(); travel(); });
 const clr = (...a) => a.forEach(i => $(i).value = '');
-on('efb', 'change', e => { ed.fork = def(ed.type, e.target.value)[0]; clr('c1v', 'c1m'); parts(); travel(); }); on('erb', 'change', e => { ed.shock = def(ed.type, e.target.value)[1]; clr('c2v', 'c2m'); parts(); });
-on('efm', 'change', e => { ed.fork = e.target.value; clr('c1v', 'c1m'); parts(); travel(); }); on('erm', 'change', e => { ed.shock = e.target.value; clr('c2v', 'c2m'); parts(); });
+on('efb', 'change', e => { ed.fork = def(ed.type, e.target.value)[0]; adjNew('f'); clr('c1v', 'c1m'); parts(); travel(); }); on('erb', 'change', e => { ed.shock = def(ed.type, e.target.value)[1]; adjNew('r'); clr('c2v', 'c2m'); parts(); });
+on('efm', 'change', e => { ed.fork = e.target.value; adjNew('f'); clr('c1v', 'c1m'); parts(); travel(); }); on('erm', 'change', e => { ed.shock = e.target.value; adjNew('r'); clr('c2v', 'c2m'); parts(); });
 const fresh = () => { if ($('dlg').open) $('dlg').close(); open_(mk('dh', '', 'fox40', 'x2new', { rider: bike().rider, f: 203 }), true); }; on('new', 'click', fresh);
 on('edit', 'click', () => open_(bike(), false)); on('cancel', 'click', () => $('dlg').close());
 on('bf', 'submit', ev => {
@@ -335,6 +365,7 @@ on('bf', 'submit', ev => {
   if (!!c[0] !== !!c[1] || !!c[2] !== !!c[3]) { $('err').textContent = 'Zum gemessenen Sag gehören immer beide Werte: Druck oder Federhärte und Millimeter.'; return; }
   const L = o.r / o.stroke; if (L < 1.8 || L > 4) { $('err').textContent = `Federweg und Hub ergeben eine Übersetzung von ${num(L, 1)}. Üblich sind 2 bis 3,5. Prüf bitte beide Werte.`; return; }
   if (c[1] && c[1] > o.f * .45 || c[3] && c[3] > o.stroke * .55) { $('err').textContent = 'Der gemessene Sag ist zu groß für diesen Federweg. Prüf bitte die Millimeter.'; return; }
+  for (const e of ['f', 'r']) if (same(o.adj[e], E.adjOf(e === 'f' ? E.FORKS[o.fork] : E.SHOCKS[o.shock]))) delete o.adj[e]; if (!Object.keys(o.adj).length) delete o.adj; // wie das Modell: nichts speichern
   o.cal = {}; if (c[0]) { o.cal.fv = c[0]; o.cal.fmm = c[1]; } if (c[2]) { o.cal.rv = c[2]; o.cal.rmm = c[3]; }
   if (isNew) { S.bikes.push(o); S.ui.sel = o.id; } else { const b = bike(); mark(); if (b.fork !== o.fork) for (const k in o.ov) if (k[0] === 'f') delete o.ov[k]; if (b.shock !== o.shock) for (const k in o.ov) if (k[0] === 'r') delete o.ov[k]; S.bikes[S.bikes.indexOf(b)] = o; }
   touch(); $('dlg').close(); all_(); msg('Rad gespeichert');

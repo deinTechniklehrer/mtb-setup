@@ -109,6 +109,7 @@ const ENG = (() => {
   for (const [b, n] of [['fox', 'Fox'], ['rockshox', 'RockShox'], ['ohlins', 'Öhlins']]) {
     FORKS['any_' + b] = { ...ANY(b), n: 'Andere ' + n + '-Gabel', tr: [100, 230], psi: w => 75 + (w - 75), max: 200, sag: [15, 20], tok: () => [1, 5], adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(16, flat(8)) } };
     SHOCKS['any_' + b] = { ...ANY(b), n: 'Anderer ' + n + '-Dämpfer (Luft)', psi: lb, max: 325, sag: [25, 30], spc: [2, 5, 'Spacer'], adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(14, flat(7)) } };
+    SHOCKS['anyc_' + b] = { ...ANY(b), n: 'Anderer ' + n + '-Dämpfer (Stahlfeder)', coil: 1, step: 25, unit: 'lb/in', min: 200, maxk: 725, sag: [28, 32], note: 'Kein Herstellerwert: Klicks in Mittelstellung.', adj: { lsc: A(12, flat(6)), hsc: A(5, flat(3)), lsr: A(14, flat(7)) } };
   }
 
   const TYPES = {
@@ -177,7 +178,14 @@ const ENG = (() => {
   const strokeInv = (bk, mm) => inv(x => stroke(bk, x), mm);
   const mid = a => (a[0] + a[1]) / 200;
 
-  function units(bk) { return { f: FORKS[bk.fork], r: SHOCKS[bk.shock] }; }
+  // Einsteller am Rad: bk.adj = { f: { lsc, hsc, lsr, hsr }, r: {...} } mit Klickzahlen, 0 = gibt es nicht. Ohne Angabe gilt das Modell.
+  const AK = ['lsc', 'hsc', 'lsr', 'hsr'], adjOf = u => Object.fromEntries(AK.map(k => [k, u.adj[k] ? u.adj[k].max : 0]));
+  function withAdj(u, o) {
+    if (!o) return u; const adj = {};
+    for (const k of AK) { const n = o[k], m = u.adj[k]; if (!n) continue; if (m && m.max === n) { adj[k] = m; continue; } const src = m || (k === 'hsr' && u.adj.lsr), r = src ? n / src.max : 0; adj[k] = { max: n, min: 0, base: src ? (w, p) => src.base(w, p) * r : () => n / 2 }; }
+    return { ...u, adj };
+  }
+  function units(bk) { const a = bk.adj || {}; return { f: withAdj(FORKS[bk.fork], a.f), r: withAdj(SHOCKS[bk.shock], a.r) }; }
 
   // Basis: Tabellenwerte für Gewicht, Federweg und Radtyp; gemessener Sag korrigiert den Druck
   function base(bk) {
@@ -230,11 +238,11 @@ const ENG = (() => {
     P.push(f.coil ? { id: 'fp', e: 'f', n: 'Federhärte', u: f.unit, min: f.min, max: f.maxk, st: f.step, d: 1 } : { id: 'fp', e: 'f', n: f.ramp ? 'Druck Hauptkammer' : 'Luftdruck', u: 'psi', min: 20, max: f.max, st: 1 });
     if (f.ramp) P.push({ id: 'fr2', e: 'f', n: 'Druck Ramp-up-Kammer', u: 'psi', min: 100, max: 260, st: 5 });
     if (tk) P.push({ id: 'ft', e: 'f', n: 'Volumenspacer', u: 'Stück', min: 0, max: tk[1], st: 1 });
-    for (const k in L) if (f.adj[L[k][0]]) P.push({ id: 'f' + k, e: 'f', click: 1, n: f.adj.hsr || k !== 'r' ? L[k][1] : 'Zugstufe', u: 'Klicks', min: f.adj[L[k][0]].min, pos: f.adj[L[k][0]].pos, max: f.adj[L[k][0]].max, st: 1 });
+    for (const k in L) if (f.adj[L[k][0]]) P.push({ id: 'f' + k, e: 'f', click: 1, one: k === 'r' ? !f.adj.hsr : k === 'l' && !f.adj.hsc, n: k === 'r' && !f.adj.hsr ? 'Zugstufe' : k === 'l' && !f.adj.hsc ? 'Druckstufe' : L[k][1], u: 'Klicks', min: f.adj[L[k][0]].min, pos: f.adj[L[k][0]].pos, max: f.adj[L[k][0]].max, st: 1 });
     P.push({ id: 'tf', e: 'f', w: 1, n: 'Reifendruck', u: 'bar', min: 1, max: 2.6, st: .05, d: 2 });
     P.push(r.coil ? { id: 'rp', e: 'r', n: 'Federhärte', u: r.unit, min: r.min, max: r.maxk, st: r.step } : { id: 'rp', e: 'r', n: 'Luftdruck', u: 'psi', min: 60, max: r.max, st: 1 });
     if (r.spc) P.push({ id: 'rt', e: 'r', n: r.spc[2] === 'Token' ? 'Tokens' : 'Volumenspacer', u: r.spc[2] === 'cc' ? 'cc' : 'Stück', min: 0, max: r.spc[1], st: 1 });
-    for (const k in L) if (r.adj[L[k][0]]) P.push({ id: 'r' + k, e: 'r', click: 1, n: r.adj.hsr || k !== 'r' ? L[k][1] : 'Zugstufe', u: 'Klicks', min: r.adj[L[k][0]].min, pos: r.adj[L[k][0]].pos, max: r.adj[L[k][0]].max, st: 1 });
+    for (const k in L) if (r.adj[L[k][0]]) P.push({ id: 'r' + k, e: 'r', click: 1, one: k === 'r' ? !r.adj.hsr : k === 'l' && !r.adj.hsc, n: k === 'r' && !r.adj.hsr ? 'Zugstufe' : k === 'l' && !r.adj.hsc ? 'Druckstufe' : L[k][1], u: 'Klicks', min: r.adj[L[k][0]].min, pos: r.adj[L[k][0]].pos, max: r.adj[L[k][0]].max, st: 1 });
     P.push({ id: 'tr', e: 'r', w: 1, n: 'Reifendruck', u: 'bar', min: 1, max: 2.8, st: .05, d: 2 });
     for (const e of ['f', 'r']) P.push({ id: 'b' + e, e, w: 1, n: 'Bremsbelag', u: '', min: 0, max: PADS.length - 1, st: 1, opts: PADS });
     return P;
@@ -256,6 +264,7 @@ const ENG = (() => {
     for (const n in old) if (!now[n]) add(old[n], 'nicht mehr: ' + n, -1);
     const bal = BAL[c.bal]; if (bal) add(bal[1], bal[0]);
     for (const t of c.sym || []) if (SYM[t]) add(SYM[t][1], SYM[t][0] + (t[0] === 'f' ? ' (vorn)' : ' (hinten)'));
+    const U = units(bk); for (const e of ['f', 'r']) if (!U[e].adj.hsc && U[e].adj.lsc && sum[e + 'h']) { sum[e + 'l'] = (sum[e + 'l'] || 0) + sum[e + 'h'] * .5; why[e + 'l'] = [...(why[e + 'l'] || []), ...why[e + 'h']]; } // nur eine Druckstufe: sie übernimmt beides
     const s = { ...ref }, reasons = {};
     for (const p of params(bk)) {
       let d = sum[p.id]; if (!d) continue;
@@ -285,13 +294,13 @@ const ENG = (() => {
     const u = units(bk)[e], base = B.s, W = e === 'f' ? B.loadF : B.loadR, T = (e === 'f' ? bk.f : bk.r) / 1000;
     const k = 1.9 * W / (.2 * T) * .55, c0 = 2 * Math.sqrt(k * W / G);
     const fac = (id, a) => { const ad = u.adj[a]; if (!ad) return 1; const q = ad.max <= 5 ? 1.22 : ad.max <= 10 ? 1.13 : 1.09; return Math.pow(q, base[e + id] - s[e + id]); };
-    const cl = .30 * c0 * fac('l', 'lsc'), ch = .13 * c0 * fac('h', 'hsc'), rl = .50 * c0 * fac('r', 'lsr'), rh = .27 * c0 * (u.adj.hsr ? fac('R', 'hsr') : fac('r', 'lsr'));
+    const cl = .30 * c0 * fac('l', 'lsc'), ch = .13 * c0 * (u.adj.hsc ? fac('h', 'hsc') : fac('l', 'lsc')), rl = .50 * c0 * fac('r', 'lsr'), rh = .27 * c0 * (u.adj.hsr ? fac('R', 'hsr') : fac('r', 'lsr'));
     const kn = .35;
     return v => v >= 0 ? (v < kn ? cl * v : cl * kn + ch * (v - kn)) : (v > -kn ? rl * v : -rl * kn + rh * (v + kn));
   }
 
   // Druck beim Aufpumpen, damit er bei Streckentemperatur stimmt (ideales Gas)
   const fill = (psi, tFill, tTrail) => (psi + 14.7) * (tFill + 273.15) / (tTrail + 273.15) - 14.7;
-  return { FORKS, SHOCKS, TYPES, COND, TERR, BAL, SYM, PADS, SRC, base, recommend, params, springs, sag, damper, fill, units, stroke, isE };
+  return { FORKS, SHOCKS, TYPES, COND, TERR, BAL, SYM, PADS, adjOf, SRC, base, recommend, params, springs, sag, damper, fill, units, stroke, isE };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;
