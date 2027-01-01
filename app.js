@@ -210,7 +210,7 @@ function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs
 const bkInfo = () => { const t = S.ui.bk; $('bkd').textContent = t ? 'Zuletzt gesichert: ' + new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr' : 'Noch nicht als Datei gesichert.'; };
 $('exp').addEventListener('click', async () => {
   const bikes = S.bikes.filter(b => !b.sample); if (!bikes.length) { msg('Noch nichts zu sichern. Leg erst ein Rad an oder trag etwas ein.'); return; }
-  const d = new Date(), z = n => String(n).padStart(2, '0'), names = bikes.map(b => b.name), nice = s => s.replace(/[äöüÄÖÜß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]).normalize('NFD').replace(/[^a-zA-Z0-9\u0300-\u036f]+/g, '-').replace(/[\u0300-\u036f]/g, '').replace(/^-+|-+$/g, '').slice(0, 30) || 'Rad', name = `koubana-klicks_${names.slice(0, 3).map(nice).join('_')}${names.length > 3 ? '_und-' + (names.length - 3) + '-weitere' : ''}_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`, blob = new Blob([JSON.stringify({ app: 'fahrwerk-setup', v: 1, date: d.toISOString(), raeder: names, bikes }, null, 1)], { type: 'application/json' });
+  const d = new Date(), z = n => String(n).padStart(2, '0'), names = bikes.map(b => b.name), nice = s => s.replace(/[äöüÄÖÜß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]).normalize('NFD').replace(/[^a-zA-Z0-9\u0300-\u036f]+/g, '-').replace(/[\u0300-\u036f]/g, '').replace(/^-+|-+$/g, '').slice(0, 30) || 'Rad', name = `koubana-klicks_${names.slice(0, 3).map(nice).join('_')}${names.length > 3 ? '_und-' + (names.length - 3) + '-weitere' : ''}_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.${window.claude ? 'json' : 'klicks'}`, blob = new Blob([JSON.stringify({ app: 'fahrwerk-setup', v: 1, date: d.toISOString(), raeder: names, bikes }, null, 1)], { type: window.claude ? 'application/json' : 'application/octet-stream' });
   try {
     if (window.claude?.use) { const dl = await claude.use('downloads'); if (!dl) throw 0; await dl.save({ filename: name, data: blob }); }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -230,8 +230,8 @@ function merge(a, b) { // a = hier, b = aus der Datei
   const P = a.parts.map(x => ({ ...x })); for (const y of b.parts) { const k = P.findIndex(x => x.id === y.id || pkey(x) === pkey(y)); if (k < 0) P.push({ ...y }); else if ((y.upd || b.upd || 0) > (P[k].upd || a.upd || 0)) P[k] = { ...y, id: P[k].id }; } o.parts = P;
   return o;
 }
-$('impf').addEventListener('change', async ev => {
-  const fl = [...ev.target.files]; ev.target.value = ''; if (!fl.length) return; let good = 0, neu = 0, akt = new Set(), ein = 0; const bad = [], first = {};
+async function take(fl) {
+  if (!fl.length) return; let good = 0, neu = 0, akt = new Set(), ein = 0; const bad = [], first = {};
   for (const f of fl) {
     let l = []; try { const j = JSON.parse(await f.text()); if (j.app === 'fahrwerk-setup' && Array.isArray(j.bikes)) l = j.bikes.filter(ok).map(norm); } catch (e) {}
     if (!l.length) { bad.push(f.name); continue; } good++;
@@ -245,7 +245,16 @@ $('impf').addEventListener('change', async ev => {
   local(); push(); all_();
   const n = (z, e, m) => `${z} ${z === 1 ? e : m}`, t = (good ? neu || akt.size ? `${n(good, 'Datei', 'Dateien')} zusammengeführt: ${[neu && n(neu, 'Rad neu', 'Räder neu'), akt.size && n(akt.size, 'Rad ergänzt', 'Räder ergänzt'), n(ein, 'Eintrag dazu', 'Einträge dazu')].filter(Boolean).join(', ')}.` : 'Alles schon da, nichts zu ergänzen.' : '') + (bad.length ? ` Keine Räder aus Koubana Klicks in: ${bad.join(', ')}` : '');
   $('mres').textContent = t.trim(); $('mres').hidden = false; msg(good ? neu || akt.size ? 'Zusammengeführt' : 'Alles schon da' : 'Datei passt nicht');
-});
+}
+$('impf').addEventListener('change', ev => { const fl = [...ev.target.files]; ev.target.value = ''; take(fl); });
+// Web-App: Doppelklick am PC (file_handlers) und „Teilen“ auf Android (share_target, sw.js legt die Dateien ab)
+async function taken(fl) { if (!fl.length) return; document.querySelector('[data-tab=log]').click(); await take(fl); if ($('hi').open) $('hi').close(); $('mres').scrollIntoView({ block: 'center' }); }
+if (!window.claude && 'launchQueue' in window) launchQueue.setConsumer(async p => { const fl = []; for (const h of p.files || []) { try { fl.push(await h.getFile()); } catch (e) {} } taken(fl); });
+if (!window.claude && new URLSearchParams(location.search).has('geteilt')) (async () => {
+  history.replaceState(null, '', location.pathname); const c = await caches.open('koubana-geteilt'), fl = [];
+  for (const q of await c.keys()) { const r = await c.match(q); fl.push(new File([await r.blob()], decodeURIComponent(r.headers.get('x-name') || 'Datei'))); await c.delete(q); }
+  taken(fl);
+})().catch(() => {});
 bkInfo();
 
 // ---------- Teile und Lager ----------

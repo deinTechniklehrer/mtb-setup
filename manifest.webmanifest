@@ -5,6 +5,46 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
+ "launch_handler": {
+  "client_mode": "focus-existing"
+ },
+ "file_handlers": [
+  {
+   "action": "./",
+   "accept": {
+    "application/vnd.koubana.klicks": [
+     ".klicks"
+    ]
+   },
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ],
+ "share_target": {
+  "action": "./teilen",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "files": [
+    {
+     "name": "dateien",
+     "accept": [
+      "application/vnd.koubana.klicks",
+      ".klicks",
+      "application/json",
+      ".json",
+      "application/octet-stream",
+      "text/plain"
+     ]
+    }
+   ]
+  }
+ },
  "background_color": "#0f1315",
  "theme_color": "#0f1315",
  "icons": [
