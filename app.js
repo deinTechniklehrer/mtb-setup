@@ -1,0 +1,347 @@
+{
+const $ = i => document.getElementById(i), E = ENG, KEY = 'fahrwerk-setup-v1'; // Schlüssel bleibt, damit angelegte Räder weiter laden
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const num = (v, d = 0) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), copyOf = o => JSON.parse(JSON.stringify(o));
+const same = (a, b) => { const k = o => Array.isArray(o) ? o.map(k) : o && typeof o === 'object' ? Object.keys(o).sort().map(x => [x, k(o[x])]) : o; return JSON.stringify(k(a)) === JSON.stringify(k(b)); };
+const cond0 = () => ({ grip: 'mittel', wetter: 'trocken', tempo: 'zuegig', terr: [], bal: 0, sym: [], temp: 15, fill: 20 });
+const mk = (type, name, fork, shock, o) => { const t = E.TYPES[type]; return { v: 2, id: uid(), name, type, kg: t.kg, f: t.f, r: t.r, stroke: t.st, prog: t.prog, rider: 80, fork, shock, cal: {}, cond: cond0(), ov: {}, saves: [], parts: [], ...o }; };
+const samples = () => [mk('dh', 'Beispiel Downhill', 'fox40', 'x2old', { id: 'bsp-dh', f: 203, sample: 1 }), mk('enduro', 'Beispiel Enduro', 'zeb', 'vivid', { id: 'bsp-en', sample: 1 }), mk('eenduro', 'Beispiel E-Enduro', 'rxf38', 'ttx22', { id: 'bsp-ee', sample: 1 })];
+const ui0 = { sel: 'bsp-dh', cmp: 'last', tab: 'set', end: 'f' };
+const ok = b => b && typeof b.id === 'string' && E.FORKS[b.fork] && E.SHOCKS[b.shock] && E.TYPES[b.type] && ['kg', 'f', 'r', 'stroke', 'prog', 'rider'].every(k => Number.isFinite(b[k]));
+// ov = Werte, die gerade am Rad eingestellt sind. In der ersten Fassung standen dort nur Abweichungen von der Empfehlung: einmal umrechnen.
+function norm(b) {
+  b = { ...b, parts: Array.isArray(b.parts) ? b.parts : [], cal: b.cal || {}, ov: b.ov || {}, saves: Array.isArray(b.saves) ? b.saves : [], cond: { ...cond0(), ...b.cond } };
+  if (b.v !== 2) { const s = E.recommend(b, b.cond, E.base(b).s).s, o = {}; for (const p of E.params(b)) o[p.id] = Number.isFinite(b.ov[p.id]) ? b.ov[p.id] : s[p.id]; b.ov = b.sample ? {} : o; b.v = 2; if (b.sample) b.cond = cond0(); }
+  return b;
+}
+let S = { bikes: samples(), ui: { ...ui0 }, dirty: [], gone: [] };
+try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bikes)) { const l = j.bikes.filter(ok).map(norm); S = { bikes: l.length ? l : samples(), ui: { ...ui0, ...j.ui }, dirty: j.dirty || [], gone: j.gone || [] }; } } catch (e) {}
+if (!['set', 'heu', 'wir', 'tei', 'log'].includes(S.ui.tab)) S.ui.tab = 'set';
+const bike = () => S.bikes.find(b => b.id === S.ui.sel) || S.bikes[0];
+const local = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+// ---------- Speichern im Konto ----------
+let col = null, busy = false, timer = 0;
+const sync = t => $('sync').textContent = t;
+async function push() {
+  if (!col || busy) return; busy = true;
+  try {
+    while (S.gone.length) { const id = S.gone[0]; await col.doc(id).delete(); S.gone = S.gone.filter(x => x !== id); local(); }
+    while (S.dirty.length) { const id = S.dirty[0], b = S.bikes.find(x => x.id === id), was = JSON.stringify(b); if (b) await col.doc(id).set(copyOf(b)); if (JSON.stringify(S.bikes.find(x => x.id === id)) === was) S.dirty = S.dirty.filter(x => x !== id); local(); }
+    sync('Räder und Setups sind in deinem Konto gespeichert und auf allen Geräten da.');
+  } catch (e) { sync('Speichern im Konto hat nicht geklappt. Alles liegt weiter auf diesem Gerät, der nächste Versuch folgt bei der nächsten Änderung.'); }
+  busy = false;
+}
+function touch() { const b = bike(); delete b.sample; b.upd = Date.now(); if (!S.dirty.includes(b.id)) S.dirty.push(b.id); local(); clearTimeout(timer); timer = setTimeout(push, 900); }
+sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.');
+(async () => {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return;
+    const id = await user.id(); if (!id) return; col = db.collection('data/users/' + id);
+    col.onSnapshot(sn => {
+      if (sn.metadata?.fromCache) return;
+      const far = sn.docs.map(d => copyOf(d.data())).filter(ok).map(norm).filter(b => !S.gone.includes(b.id));
+      const keep = S.bikes.filter(b => S.dirty.includes(b.id)), ids = keep.map(b => b.id);
+      const all = [...keep, ...far.filter(b => !ids.includes(b.id))];
+      if (all.length) { const order = S.bikes.map(b => b.id), pos = b => { const i = order.indexOf(b.id); return i < 0 ? 99 : i; }; const next = all.sort((a, b) => pos(a) - pos(b));
+        if (!same(next, S.bikes)) { S.bikes = next; if (!next.some(b => b.id === S.ui.sel)) S.ui.sel = next[0].id; local(); if (!busyUI()) all_(); else late = true; } }
+      sync('Räder und Setups sind in deinem Konto gespeichert und auf allen Geräten da.'); push();
+    }, () => sync('Dein Konto ist gerade nicht erreichbar. Alles liegt auf diesem Gerät.'));
+  } catch (e) {}
+})();
+
+// ---------- Rückgängig ----------
+const hist = {}; let hold = null, late = false;
+const busyUI = () => hold || $('dlg').open || $('pd').open || document.activeElement?.matches('input');
+const mark = () => { const b = bike(), h = hist[b.id] = hist[b.id] || [], j = JSON.stringify(b); if (h[h.length - 1] !== j) h.push(j); if (h.length > 60) h.shift(); };
+let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mt); mt = setTimeout(() => $('msg').classList.remove('on'), 2200); };
+
+// ---------- Rechnen ----------
+let C = {};
+const fits = (b, x) => x.fork === b.fork && x.shock === b.shock;
+const full = (o, P, B) => { const s = { ...B.s }; for (const p of P) if (Number.isFinite(o[p.id])) s[p.id] = Math.min(p.max, Math.max(p.min, o[p.id])); return s; };
+const diff = (P, a, b) => P.filter(p => Math.abs(a[p.id] - b[p.id]) > 1e-6);
+function calc() {
+  const b = bike(), P = E.params(b), B = E.base(b), last = b.saves.find(x => fits(b, x));
+  C = { b, P, B, last, s: full(b.ov, P, B) }; C.ls = last ? full(last.s, P, B) : B.s; C.d = diff(P, C.ls, C.s);
+  C.rec = E.recommend(b, b.cond, C.ls, last ? last.cond : cond0()); C.sag = E.sag(b, B, C.s);
+}
+
+// ---------- Übersicht ----------
+const SH = { l: 'LSC', h: 'HSC', r: 'LSR', R: 'HSR' }, val = (p, v) => p.opts ? p.opts[v] : num(v, p.d && p.st < 1 ? p.d : 0), TN = b => E.TYPES[b.type].n;
+const short = p => p.click ? SH[p.id[1]] : { fp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, rp: p.u === 'psi' ? 'psi' : 'Feder ' + p.u, fr2: 'Ramp-up', ft: 'Spacer', rt: p.n === 'Tokens' ? 'Tokens' : 'Spacer', tf: 'Reifen vorn', tr: 'Reifen hint.', bf: 'Belag vorn', br: 'Belag hint.' }[p.id];
+const long = p => (p.w ? '' : p.e === 'f' ? 'Gabel ' : 'Dämpfer ') + short(p);
+const PS = ['–', 'Organ.', 'Semi', 'Metall', 'Sinter'], ORD = ['h', 'l', 'R', 'r'];
+const IC = p => p.click ? 'lh'.includes(p.id[1]) ? 'comp' : 'reb' : p.w ? p.opts ? 'pad' : 'tyre' : p.id[1] === 'p' ? p.u === 'psi' ? 'gauge' : 'spring' : p.id === 'fr2' ? 'curve' : 'token';
+const cell = (p, c = '', st = '') => `<button type="button" data-go="${p.id}" class="${c} ${p.click ? 'lh'.includes(p.id[1]) ? 'co' : 're' : ''} ${C.d.includes(p) ? 'ch' : ''} ${sel === p.id ? 'sel' : ''}" style="--c:var(--${p.e});${st}" aria-label="${esc(long(p))} ${val(p, C.s[p.id])}, einstellen">${ICON(IC(p))}<b${p.opts ? ' class="t"' : ''}>${p.opts ? PS[C.s[p.id]] : val(p, C.s[p.id])}</b><i>${p.w ? p.opts ? 'Belag' : 'bar' : short(p)}</i></button>`;
+let sel = '';
+function summary() {
+  const { b, P, s, sag } = C, by = id => P.find(p => p.id === id);
+  $('blk').innerHTML = ['r', 'f'].map(e => { const u = E.units(b)[e], x = e === 'f' ? sag.f : sag.r, cl = ORD.map(k => by(e + k)).filter(Boolean), sp = [by(e + 'p'), by('fr2') && e === 'f' && by('fr2'), by(e + 't')].filter(Boolean); return `<div class="bx"><h2>${ICON(e === 'f' ? 'fork' : 'shock')}${e === 'f' ? 'Gabel' : 'Dämpfer'}<span title="gerechneter Sag">Sag ${num(x * 100)} %</span></h2><div class="cells">${cl.map(p => cell(p, cl.length === 3 && p.id[1] === 'r' ? 'w' : '')).join('')}${sp.map((p, i) => cell(p, 'w', sp.length === 1 ? 'grid-column:1/-1' : '')).join('')}</div></div>`; }).join('');
+  $('tyr').innerHTML = ['r', 'f'].map(e => `<div class="bx"><h2>${ICON('tyre')}${e === 'f' ? 'Vorderrad' : 'Hinterrad'}</h2><div class="cells">${cell(by('t' + e), 'w') + cell(by('b' + e), 'w')}</div></div>`).join('');
+  const pt = S.ui.tab === 'tei', lk = b.parts.filter(short_).length; $('bar').classList.toggle('pt', pt);
+  const d = C.d, t = d.map(p => `${long(p)} ${val(p, C.ls[p.id])} → ${val(p, s[p.id])}`).join(', ');
+  $('diff').innerHTML = d.length ? `<b>${d.length} ${d.length === 1 ? 'Änderung' : 'Änderungen'}:</b> ${esc(t)}` : C.last ? `Eingetragen: ${esc(C.last.date)}` : 'Startwerte aus der Tabelle. Stell ein, was an deinem Rad gerade drin ist.';
+  if (pt) $('diff').textContent = b.parts.length ? lk ? `${lk} ${lk === 1 ? 'Teil ist' : 'Teile sind'} zu knapp` : 'Bestand reicht' : 'Noch keine Teile eingetragen'; $('diff').title = pt ? '' : t; $('save').classList.toggle('go', !!d.length); $('drop').hidden = pt || !d.length; $('undo').hidden = !(hist[b.id] || []).length;
+}
+function drawBike() {
+  const F = E.FORKS[C.b.fork], R = E.SHOCKS[C.b.shock], k = [R.coil ? 1 : 0, F.b, R.b].join(), v = $('bike'); if (v.dataset.k === k) return; v.dataset.k = k;
+  const B = BIKE.box, f = BIKE.fork, r = BIKE.shock, lead = (p, x, y) => `<path d="M${p[0]} ${p[1]}L${x} ${y}V${B[1] - 20}" stroke="var(--ink)" stroke-width="6" stroke-dasharray="1 15" stroke-linecap="round" fill="none"/><circle cx="${p[0]}" cy="${p[1]}" r="11" fill="var(--ink)" stroke="var(--card)" stroke-width="5"/>`;
+  v.setAttribute('viewBox', B.join(' ')); v.innerHTML = BIKE.svg(R.coil, F.b, R.b) + lead(r, 640, 330) + lead(f, 1780, 290);
+}
+
+// ---------- Knöpfe ----------
+// Farben je Hersteller: Fox blau/rot, RockShox schwarz/rot, Öhlins schwarz (HSC), blau (LSC), gold (Zugstufe)
+const COL = { fox: { h: ['#1f6fd0', '#0f4a94'], l: ['#3c8cf0', '#17589f'], r: ['#d92b2b', '#8f1414'], R: ['#d92b2b', '#8f1414'] }, rockshox: { h: ['#3a4144', '#14181a'], l: ['#555e62', '#23292b'], r: ['#d8232a', '#8a1015'], R: ['#d8232a', '#8a1015'] }, ohlins: { h: ['#3a4043', '#121516'], l: ['#2b6fd6', '#154387'], r: ['#e0b13a', '#94701a'], R: ['#e0b13a', '#94701a'] } };
+const edge = (R, a, n) => { let d = ''; for (let i = 0; i <= 120; i++) { const t = i / 120 * 2 * Math.PI, r = R - a * Math.pow(Math.abs(Math.sin(t * n / 2)), 3); d += (i ? 'L' : 'M') + (Math.sin(t) * r).toFixed(1) + ' ' + (-Math.cos(t) * r).toFixed(1); } return d + 'Z'; };
+const hex = r => 'M' + [0, 1, 2, 3, 4, 5].map(i => (Math.sin(i * Math.PI / 3) * r).toFixed(1) + ' ' + (-Math.cos(i * Math.PI / 3) * r).toFixed(1)).join('L') + 'Z';
+const ang = (p, v) => 130 - 260 * (v - p.min) / (p.max - p.min); // zu = rechts herum bis Anschlag
+function tool(p, u) { // Werkzeug laut Fox-Handbuch zum Float X2
+  const k = p.id[1]; return p.e === 'r' && u.b === 'fox' && /X2/.test(u.n) ? { l: '3-mm-Inbus', h: '6-mm-Inbus', r: '3-mm-Inbus', R: 'Drehring' }[k] : ''; }
+function knob(p, u) {
+  const k = p.id[1], c = COL[u.b][k], id = 'kg' + p.id, big = k === 'h' || k === 'R', R = big ? 37 : 31, t = tool(p, u), sock = t.includes('Inbus');
+  const shape = { fox: edge(R, big ? 5 : 4, big ? 12 : 9), rockshox: edge(R, 2, big ? 30 : 24), ohlins: edge(R, 6, 6) }[u.b];
+  let ticks = ''; for (let i = p.min; i <= p.max; i++) { const a = ang(p, i) * Math.PI / 180, x = Math.sin(a), y = -Math.cos(a); ticks += `<path data-i="${i}" d="M${(x * 45).toFixed(1)} ${(y * 45).toFixed(1)}L${(x * 52).toFixed(1)} ${(y * 52).toFixed(1)}"/>`; }
+  return `<svg viewBox="-66 -58 132 112" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>
+<g id="t-${p.id}" stroke="var(--cmp)" stroke-width="2" stroke-linecap="round">${ticks}</g><text x="-50" y="50" text-anchor="middle">auf</text><text x="50" y="50" text-anchor="middle">zu</text>
+<circle r="${R + 3}" fill="#0b0e0f" opacity=".22" cy="3"/><g class="rot" id="k-${p.id}"><path d="${shape}" fill="url(#${id})" stroke="#0b0e0f" stroke-width="1.5"/>${sock ? `<circle r="${R * .62}" fill="#0b0e0f" opacity=".28"/><path d="${hex(p.id[1] === 'h' ? 14 : 9)}" fill="#0b0e0f"/>` : u.b === 'rockshox' && !big ? `<rect x="-6" y="${-R + 3}" width="12" height="${2 * R - 6}" rx="5" fill="#fff" opacity=".17"/>` : `<circle r="${R * .58}" fill="#fff" opacity=".13"/><circle r="${R * .58}" fill="none" stroke="#0b0e0f" stroke-opacity=".4"/>`}<path d="M0 ${-R + 3}V${-R + (sock ? 11 : 17)}" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+}
+const NM = { h: ['High-Speed', 'Druckstufe'], l: ['Low-Speed', 'Druckstufe'], R: ['High-Speed', 'Zugstufe'], r: ['Low-Speed', 'Zugstufe'] };
+const step = (p, lab) => `<div class="st"><button type="button" data-s="${p.id}" data-d="-1" aria-label="${esc(lab)} minus">−</button><input id="i-${p.id}" data-p="${p.id}" inputmode="${p.st < 1 ? 'decimal' : 'numeric'}" autocomplete="off" aria-label="${esc(lab)}"><button type="button" data-s="${p.id}" data-d="1" aria-label="${esc(lab)} plus">+</button></div>`;
+function panels() {
+  const { b, P } = C, U = E.units(b);
+  for (const e of ['f', 'r']) {
+    const u = U[e], ks = ORD.map(k => P.find(p => p.id === e + k)).filter(Boolean), one = !u.adj.hsr;
+    $('p' + e).innerHTML = `<div class="ph">${ICON(e === 'f' ? 'fork' : 'shock')}<div><h3>${e === 'f' ? 'Gabel' : 'Dämpfer'}</h3><p class="s">${esc(u.n)}</p></div><button type="button" data-chg>Wechseln</button></div><div class="kn">` + ks.map(p => { const n = NM[p.id[1]], a = one && p.id[1] === 'r' ? ['Zugstufe', 'Rebound'] : n, t = tool(p, u); return `<div class="k ${'lh'.includes(p.id[1]) ? 'co' : 're'}" id="c-${p.id}"${one && p.id[1] === 'r' ? ' style="grid-column:1/-1"' : ''}><strong>${ICON(IC(p))}${a[0]}</strong><span class="s">${a[1]}${t ? ', ' + t : ''}</span>${knob(p, u)}${step(p, long(p))}<p class="hint"><span>zu, ${/[rR]/.test(p.id[1]) ? 'langsam' : 'fest'}</span><i id="h-${p.id}"></i><span>auf, ${/[rR]/.test(p.id[1]) ? 'schnell' : 'weich'}</span></p></div>`; }).join('') + '</div><div class="lns">' + P.filter(p => p.e === e && !p.click && !p.w).map(p => `<div class="ln" id="c-${p.id}"><div><strong>${ICON(IC(p))}${p.n}</strong><span class="s">${p.u === 'Stück' ? 'höchstens ' + p.max : p.u}<span id="h-${p.id}"></span></span></div>${step(p, long(p))}</div>`).join('') + (e === 'r' && u.coil ? '<div class="chips" id="spr"></div>' : '') + '</div>';
+  }
+  const one = e => { const t = P.find(p => p.id === 't' + e), k = P.find(p => p.id === 'b' + e); return `<div class="wb"><h3>${ICON('tyre')}${e === 'f' ? 'Vorderrad' : 'Hinterrad'}</h3><div class="ln" id="c-${t.id}"><div><strong>${ICON('gauge')}Reifendruck</strong><span class="s">bar<span id="h-${t.id}"></span></span></div>${step(t, long(t))}</div><div id="c-${k.id}" style="padding-top:12px"><strong>${ICON('pad')} Bremsbelag</strong><span class="s" id="h-${k.id}"></span><div class="pads">${seg(k.opts.map((n, i) => [i, n]).slice(1), () => false, `data-pad="${k.id}" data-v`)}</div></div></div>`; };
+  $('pw').innerHTML = '<div class="wh">' + one('r') + one('f') + '</div>';
+}
+function values() {
+  const { b, P, B, s, ls } = C, U = E.units(b), c = b.cond; if ($('spr')) { const l = b.parts.filter(x => x.cat === 'feder' && x.rate); $('spr').innerHTML = `<span class="s" style="width:100%">${l.length ? 'Deine Federn, tippen zum Einbauen' : 'Welche Federn hast du da? Trag sie mit Härte und Bestand ein.'}</span>` + [...l].sort((x, y) => x.rate - y.rate).map(x => `<button type="button" data-spr="${+x.rate}" class="${+x.rate === s.rp ? 'on' : ''}" aria-pressed="${+x.rate === s.rp}">${num(x.rate)}</button>`).join('') + `<button type="button" class="ib" data-pnew="feder">${ICON('plus')}Feder</button>`; }
+  for (const p of P) {
+    const i = $('i-' + p.id), v = s[p.id];
+    if (p.opts) { document.querySelectorAll(`[data-pad=${p.id}]`).forEach(x => { const y = +x.dataset.v === v; x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); }); $('h-' + p.id).innerHTML = C.d.includes(p) ? `, <span class="ho">vorher ${val(p, ls[p.id])}</span>` : ''; continue; }
+    if (!i) continue; if (document.activeElement !== i) i.value = val(p, v);
+    const ch = C.d.includes(p); i.style.color = ch ? `var(--${p.e})` : '';
+    if (p.click) {
+      $('k-' + p.id).style.transform = `rotate(${ang(p, v)}deg)`;
+      for (const t of $('t-' + p.id).children) { const n = +t.dataset.i; t.setAttribute('stroke', n === v ? `var(--${p.e})` : n === ls[p.id] && ch ? 'var(--ink)' : 'var(--cmp)'); t.setAttribute('stroke-width', n === v ? 5 : n === ls[p.id] && ch ? 3.5 : 1.6); }
+      const mk_ = U[p.e].mark && p.e === 'f' && 'lh'.includes(p.id[1]), m = p.max / 2 - v;
+      $('h-' + p.id).innerHTML = ch ? `<span class="ho">vorher ${ls[p.id]}</span>` : mk_ ? `Skala ${m > 0 ? '+' : m < 0 ? '−' : ''}${Math.abs(m)}` : p.pos ? `Stellung ${p.pos[v]}` : `von ${p.max}`;
+    } else {
+      const air = (p.id === 'fp' || p.id === 'rp') && p.u === 'psi', q = air ? E.fill(v, +c.fill, +c.temp) : 0;
+      $('h-' + p.id).innerHTML = (ch ? `, <span class="ho">vorher ${val(p, ls[p.id])}</span>` : '') + (air && Math.abs(q - v) >= 1.5 ? `<br>bei ${num(c.fill)} °C ${num(q)} psi aufpumpen` : '');
+    }
+  }
+}
+
+// ---------- Heute ----------
+const seg = (o, on, attr) => o.map(([v, n]) => `<button type="button" ${attr}="${v}" class="${on(v) ? 'on' : ''}" aria-pressed="${on(v)}">${esc(n)}</button>`).join('');
+function conds() {
+  const c = bike().cond, fs = (l, h) => `<fieldset><legend>${l}</legend><div class="row">${h}</div></fieldset>`;
+  const sy = e => seg(Object.entries(E.SYM).filter(([k]) => k[0] === e).map(([k, v]) => [k, v[0]]), v => c.sym.includes(v), 'data-sym');
+  $('c1').innerHTML = Object.entries(E.COND).map(([g, d]) => fs(d.n, seg(d.o, v => v === c[g], `data-g="${g}" data-v`))).join('') + fs('Strecke', seg(Object.entries(E.TERR).map(([k, v]) => [k, v[0]]), v => c.terr.includes(v), 'data-ter'))
+    + `<div class="g" style="margin-bottom:16px"><label>Temperatur Strecke, °C<input class="f" id="tp" type="number" min="-15" max="40" value="${+c.temp}"></label><label>Beim Aufpumpen, °C<input class="f" id="tfi" type="number" min="-15" max="40" value="${+c.fill}"></label></div>`;
+  $('c2').innerHTML = `<fieldset><legend>Balance: <span id="baln"></span></legend><input type="range" id="bal" min="-2" max="2" step="1" value="${+c.bal}" aria-label="Balance"><div class="ends"><span>Front zu tief</span><span>passt</span><span>Heck zu tief</span></div></fieldset>` + fs('Was stört dich vorn?', sy('f')) + fs('Was stört dich hinten?', sy('r'));
+  baln();
+}
+const baln = () => $('baln').textContent = E.BAL[bike().cond.bal]?.[0] || 'ausgewogen';
+function proposal() {
+  const d = diff(C.P, C.ls, C.rec.s), open = diff(C.P, C.s, C.rec.s);
+  $('ref').textContent = C.last ? `Ausgehend von deinem Eintrag „${C.last.name}“ vom ${C.last.date}.` : 'Ausgehend von den Startwerten der Tabelle. Sobald du etwas einträgst, geht der Vorschlag von deinem Setup aus.';
+  $('prop').innerHTML = d.length ? d.map(p => `<div class="pr"><strong>${long(p)}</strong><span class="n">${val(p, C.ls[p.id])} → ${val(p, C.rec.s[p.id])}</span><span class="s">${esc([...new Set(C.rec.reasons[p.id])].join(', '))}</span></div>`).join('') : '<p>Lass alles, wie es ist. Wähl oben aus, was heute anders ist oder dich stört.</p>';
+  $('take').disabled = !d.length || !open.length; $('take').textContent = d.length && !open.length ? 'Ist übernommen' : 'In die Knöpfe übernehmen';
+}
+
+// ---------- Wirkung ----------
+function cmpSel() {
+  const b = C.b, o = [['last', C.last ? 'Letzter Eintrag' : 'Startwerte'], ...(C.last ? [['base', 'Startwerte']] : []), ['rec', 'Vorschlag'], ...b.saves.filter(x => fits(b, x) && x !== C.last).map(x => [x.id, x.name + ', ' + x.date.split(',')[0]])];
+  if (!o.some(x => x[0] === S.ui.cmp)) S.ui.cmp = 'last';
+  $('cmp').innerHTML = o.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(''); $('cmp').value = S.ui.cmp; $('cmpn').textContent = o.find(x => x[0] === S.ui.cmp)[1];
+  const sv = b.saves.find(x => x.id === S.ui.cmp); C.cs = S.ui.cmp === 'rec' ? C.rec.s : S.ui.cmp === 'base' ? C.B.s : sv ? full(sv.s, C.P, C.B) : C.ls;
+}
+const G_ = {};
+function chart(e, kind) {
+  const key = 'g-' + e + '-' + kind, v = $(key), W = v.clientWidth, H = v.clientHeight; if (!W) return; const L = 44, R = 12, T = 12, Bm = 38, b = C.b;
+  let xs, xt, yt, xl, y0 = 0, y1, x0, x1, A, K, fx, fy;
+  if (kind === 's') { const k = e === 'f' ? 'F' : 'R', a = E.springs(b, C.B, C.s)[k], c = E.springs(b, C.B, C.cs)[k], D = b[e]; xs = Array.from({ length: 81 }, (_, i) => i / 80 * D); A = xs.map(x => a(x / D)); K = xs.map(x => c(x / D)); x0 = 0; x1 = D; y1 = Math.ceil(Math.max(...A, ...K) / 500) * 500; const st = y1 > 4000 ? 2000 : y1 > 2000 ? 1000 : 500; yt = []; for (let y = 0; y <= y1; y += st) yt.push(y); xt = [0, .25, .5, .75, 1].map(q => Math.round(D * q)); xl = 'Federweg am Rad in mm'; fx = x => num(x) + ' mm'; fy = y => num(y) + ' N'; }
+  else { const a = E.damper(b, C.B, C.s, e), c = E.damper(b, C.B, C.cs, e); xs = Array.from({ length: 121 }, (_, i) => -2 + i / 30); A = xs.map(a); K = xs.map(c); x0 = -2; x1 = 2; const m = Math.ceil(Math.max(...[...A, ...K].map(Math.abs)) / 250) * 250; y0 = -m; y1 = m; yt = [-m, 0, m]; xt = [-2, -1, 0, 1, 2]; xl = 'Zugstufe ← m/s → Druckstufe'; fx = x => (x < 0 ? 'Ausfedern ' : 'Einfedern ') + num(Math.abs(x), 1) + ' m/s'; fy = y => num(Math.abs(y)) + ' N'; }
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => H - Bm - (y - y0) / (y1 - y0) * (H - T - Bm), Pt = q => q.map((y, i) => (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ' ' + Y(y).toFixed(1)).join('');
+  let h = yt.map(y => `<path d="M${L} ${Y(y)}H${W - R}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end">${num(Math.abs(y))}</text>`).join('') + xt.map(x => `<text x="${X(x)}" y="${H - Bm + 17}" text-anchor="middle">${num(Math.abs(x))}</text>`).join('') + `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">${xl}</text><text x="${L + 5}" y="${T + 11}">N</text>`;
+  h += `<path d="${Pt(A)}" fill="none" stroke="var(--${e})" stroke-width="2.6" stroke-linejoin="round"/><path d="${Pt(K)}" fill="none" stroke="var(--cmp)" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+  if (kind === 's') { const x = (e === 'f' ? C.sag.f : C.sag.xr) * b[e], y = e === 'f' ? C.B.loadF : C.B.loadR; h += `<circle cx="${X(x)}" cy="${Y(y)}" r="6" fill="var(--${e})" stroke="var(--bg)" stroke-width="2"/><text x="${X(x) + 10}" y="${Y(y) + 17}">Sag ${num((e === 'f' ? C.sag.f : C.sag.r) * 100)} %</text>`; }
+  v.innerHTML = h; G_[key] = { xs, A, K, fx, fy, L, R, W };
+}
+for (const key of ['g-f-s', 'g-r-s', 'g-f-d', 'g-r-d']) {
+  const v = $(key), tip = v.nextElementSibling;
+  const mv = ev => { const g = G_[key]; if (!g) return; const px = ev.clientX - v.getBoundingClientRect().left, q = Math.min(1, Math.max(0, (px - g.L) / (g.W - g.L - g.R))), i = Math.round(q * (g.xs.length - 1)); tip.innerHTML = `${g.fx(g.xs[i])}<br>aktuell ${g.fy(g.A[i])}<br>Vergleich ${g.fy(g.K[i])}`; tip.style.display = 'block'; tip.style.left = Math.min(g.W - tip.offsetWidth - 4, Math.max(0, px + 12)) + 'px'; };
+  v.addEventListener('pointermove', mv); v.addEventListener('pointerdown', mv); v.addEventListener('pointerleave', () => tip.style.display = 'none');
+}
+const charts = () => { cmpSel(); for (const e of ['f', 'r']) for (const k of ['s', 'd']) chart(e, k); };
+
+// ---------- Verlauf ----------
+function logs() {
+  const { b, P, B } = C, { f, r } = E.units(b);
+  $('saves').innerHTML = b.saves.length ? b.saves.map((x, i) => {
+    const ft = fits(b, x), prev = ft && b.saves.slice(i + 1).find(y => fits(b, y)), a = ft && full(x.s, P, B), q = prev && full(prev.s, P, B), d = prev ? diff(P, q, a) : [];
+    const tags = !ft ? '<span>andere Gabel oder anderer Dämpfer</span>' : prev ? d.map(p => `<span>${long(p)} ${val(p, q[p.id])} → <b>${val(p, a[p.id])}</b></span>`).join('') || '<span>unverändert</span>' : P.filter(p => !p.opts || a[p.id]).map(p => `<span>${long(p)} <b>${val(p, a[p.id])}</b></span>`).join('');
+    return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3><div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).join('') : '<p>Noch kein Eintrag. Stell deine Werte ein und tipp unten auf „Eintragen“.</p>';
+  $('unitnote').innerHTML = [f, r].map(u => `<b>${esc(u.n)}:</b> ${{ h: 'Tabelle des Herstellers.', r: 'Tabelle eines Radherstellers.', m: 'Kein Tabellenwert des Herstellers.' }[u.q]} ${esc(u.note || '')}`).join('<br>') + (r.coil ? '<br>Die Federhärte hinten ist aus Gewicht, Federweg, Hub und Ziel-Sag gerechnet.' : '');
+  $('src').innerHTML = [...new Set([...f.src, ...r.src, 'com'])].map(k => `<li><a href="${E.SRC[k][1]}">${esc(E.SRC[k][0])}</a></li>`).join('');
+}
+
+function tabs() {
+  const t = S.ui.tab, miss = bike().parts.some(short_); $('tabs').innerHTML = [['set', 'Einstellen', 'dial'], ['heu', 'Heute', 'day'], ['wir', 'Wirkung', 'curve'], ['tei', 'Teile', 'box'], ['log', 'Verlauf', 'log']].map(([v, n, i]) => `<button type="button" data-tab="${v}" class="${v === t ? 'on' : ''}" aria-pressed="${v === t}">${ICON(i)}${n}${v === 'tei' && miss ? '<span class="dot" title="Bestand zu klein"></span>' : ''}</button>`).join('');
+  for (const k of ['set', 'heu', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
+  $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
+}
+function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') stock(); }
+function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen …</option>'; $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
+let raf = 0; const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; light(); }); };
+function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs').parentNode.getBoundingClientRect().top; if (y < 0) scrollTo({ top: scrollY + y }); }
+
+// ---------- Sichern und Laden ----------
+const bkInfo = () => { const t = S.ui.bk; $('bkd').textContent = t ? 'Zuletzt gesichert: ' + new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr' : 'Noch nicht als Datei gesichert.'; };
+$('exp').addEventListener('click', async () => {
+  const bikes = S.bikes.filter(b => !b.sample); if (!bikes.length) { msg('Noch nichts zu sichern. Leg erst ein Rad an oder trag etwas ein.'); return; }
+  const d = new Date(), z = n => String(n).padStart(2, '0'), name = `koubana-klicks_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`, blob = new Blob([JSON.stringify({ app: 'fahrwerk-setup', v: 1, date: d.toISOString(), bikes }, null, 1)], { type: 'application/json' });
+  try {
+    if (window.claude?.use) { const dl = await claude.use('downloads'); if (!dl) throw 0; await dl.save({ filename: name, data: blob }); }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    S.ui.bk = +d; local(); bkInfo(); msg('Datei gesichert');
+  } catch (e) { msg('Sichern hat nicht geklappt'); }
+});
+$('imp').addEventListener('click', () => $('impf').click());
+$('impf').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; let l = [];
+  try { const j = JSON.parse(await f.text()); if (j.app === 'fahrwerk-setup' && Array.isArray(j.bikes)) l = j.bikes.filter(ok).map(norm); } catch (e) {}
+  if (!l.length) { msg('In dieser Datei sind keine Räder aus Koubana Klicks.'); return; }
+  let neu = 0, akt = 0; for (const b of l) { const i = S.bikes.findIndex(x => x.id === b.id); if (i < 0) { S.bikes.push(b); neu++; } else if ((b.upd || 0) > (S.bikes[i].upd || 0)) { S.bikes[i] = b; delete hist[b.id]; akt++; } else continue; S.gone = S.gone.filter(x => x !== b.id); if (!S.dirty.includes(b.id)) S.dirty.push(b.id); S.ui.sel = b.id; }
+  local(); push(); all_(); msg(neu || akt ? [neu && `${neu} neu`, akt && `${akt} aktualisiert`].filter(Boolean).join(', ') : 'Alles schon auf dem neuesten Stand');
+});
+bkInfo();
+
+// ---------- Teile und Lager ----------
+// Lagersatz laut Commencal, Artikel W24BEARKITSUPDHV5: Bezeichnung, innen, außen, Breite, Anzahl, Stelle
+const V5 = [['2231 LLU MAX', 22, 31, 7, 4, 'Hauptrahmen'], ['17289 LLU MAX', 17, 28, 9, 4, 'Unterer Link'], ['6801 LLU MAX', 12, 21, 5, 4, 'Kettenstreben'], ['3801 LLU MAX', 12, 21, 8, 4, '6-Gelenk-Anlenkung'], ['3802 LLU MAX', 15, 24, 7, 2, 'Umlenkhebel']];
+const STD = { 6800: [10, 19, 5], 6801: [12, 21, 5], 6802: [15, 24, 5], 6803: [17, 26, 5], 6804: [20, 32, 7], 6805: [25, 37, 7], 6900: [10, 22, 6], 6901: [12, 24, 6], 6902: [15, 28, 7], 6903: [17, 30, 7], 6904: [20, 37, 9], 6000: [10, 26, 8], 6001: [12, 28, 8], 6002: [15, 32, 9], 608: [8, 22, 7], 688: [8, 16, 5], 698: [8, 19, 6], 3801: [12, 21, 8] };
+$('bl').innerHTML = Object.entries(STD).map(([k, v]) => `<option value="${k}">${v.join(' × ')} mm</option>`).join('');
+const CAT = { lager: ['Rahmenlager', 'bearing'], feder: ['Stahlfedern', 'spring'], belag: ['Bremsbeläge', 'pad'], dicht: ['Dichtungen und Service', 'seal'], reifen: ['Reifen', 'tyre'], sonst: ['Sonstiges', 'tool'] };
+const FL = { lager: [['name', 'Bezeichnung', 't', '6902'], ['di', 'Innen, mm', 'n'], ['da', 'Außen, mm', 'n'], ['w', 'Breite, mm', 'n'], ['pos', 'Stelle am Rad', 't', 'Hauptlager'], ['need', 'Im Rad verbaut', 'i']], feder: [['rate', 'Federhärte, lb/in', 'n'], ['hub', 'Federhub, mm', 'n'], ['name', 'Marke, Modell', 't', 'SLS'], ['need', 'Mindestbestand', 'i']], belag: [['name', 'Modell', 't', 'Shimano D03S'], ['mix', 'Mischung', 's'], ['need', 'Mindestbestand, Paar', 'i']], x: [['name', 'Bezeichnung', 't', ''], ['pos', 'Maß oder Notiz', 't', ''], ['need', 'Mindestbestand', 'i']] };
+function short_(x) { return (x.need || 0) > x.have; }
+const ttl = x => x.cat === 'feder' ? num(x.rate) + ' lb/in' : x.name || CAT[x.cat][0];
+const dims = x => x.cat === 'lager' ? [x.di, x.da, x.w].every(Number.isFinite) ? [x.di, x.da, x.w].map(v => num(v, v % 1 ? 1 : 0)).join(' × ') + ' mm' : 'Maße fehlen' : x.cat === 'feder' ? [x.hub && num(x.hub, x.hub % 1 ? 1 : 0) + ' mm Hub', x.name].filter(Boolean).join(', ') : x.cat === 'belag' ? x.mix || '' : x.pos || '';
+function stock() {
+  const l = bike().parts; $('padd').innerHTML = ICON('plus') + 'Teil'; const tpl = V5.some(v => !l.some(x => x.cat === 'lager' && x.name === v[0]));
+  const grp = Object.entries(CAT).map(([c, [n, i]]) => { const q = l.filter(x => x.cat === c); if (c === 'feder') q.sort((a, b) => a.rate - b.rate); const sum = q.reduce((a, x) => a + x.have, 0); return q.length ? `<section class="pg"><h2>${ICON(i)}${n}<span>${sum} auf Lager</span></h2>${q.map(x => `<div class="pt_"><button type="button" class="nm" data-pe="${esc(x.id)}" aria-label="${esc(ttl(x))} bearbeiten"><strong>${esc(ttl(x))}${ICON('edit')}</strong><span class="dm">${esc(dims(x))}</span>${c === 'lager' && x.pos ? `<span class="s"> ${esc(x.pos)}</span>` : ''}</button><div class="st"><button type="button" data-pq="${esc(x.id)}" data-n="-1" aria-label="${esc(ttl(x))} einen entnehmen" ${x.have ? '' : 'disabled'}>−</button><span class="qt" aria-label="Bestand">${x.have}</span><button type="button" data-pq="${esc(x.id)}" data-n="1" aria-label="${esc(ttl(x))} einen dazu">+</button></div>${x.need ? `<p class="bd ${short_(x) ? 'no' : ''}">${c === 'lager' ? `${x.need} im Rad verbaut` : `Mindestens ${x.need}`}${short_(x) ? `, es ${x.need - x.have === 1 ? 'fehlt' : 'fehlen'} ${x.need - x.have}` : ', reicht'}</p>` : ''}</div>`).join('')}</section>` : ''; }).join('');
+  $('plist').innerHTML = (l.length ? '' : '<p>Noch nichts eingetragen. Leg Lager, Federn, Beläge oder Dichtungen an und zähl hier mit, wie viele du noch hast.</p>') + grp + (tpl ? `<div class="wb" style="margin-top:18px"><h3 style="display:flex;gap:8px;align-items:center">${ICON('bearing')}Lagersatz Supreme DH V5</h3><p class="s" style="margin:6px 0 10px">18 Lager in fünf Größen, laut <a href="https://www.commencal.com/en/W24BEARKITSUPDHV5.html">Commencal</a> für das Modell 2023. Vergleich die Maße vor dem Bestellen mit deinem Rahmen.</p><button type="button" data-tpl>Alle fünf Größen eintragen</button></div>` : '') + '<p class="s" style="margin:16px 0">Die Liste gehört zum Rad, das oben gewählt ist.</p>';
+}
+let pe = null, pnew = false;
+function partDlg(x, cat) { pnew = !x; pe = x ? copyOf(x) : { id: uid(), cat: cat || 'lager', have: 1, need: 0 }; $('pt').textContent = pnew ? 'Teil eintragen' : 'Teil ändern'; $('pdel').hidden = pnew; pform(); $('pd').showModal(); }
+function pform() {
+  $('pc').innerHTML = seg(Object.entries(CAT).map(([k, v]) => [k, v[0]]), v => v === pe.cat, 'data-pcat');
+  $('pfs').innerHTML = (FL[pe.cat] || FL.x).concat([['have', 'Auf Lager', 'i']]).map(([k, n, t, ph]) => `<label>${n}${t === 's' ? `<select class="f" data-k="${k}">${E.PADS.map(o => `<option ${o === pe.mix ? 'selected' : ''}>${o}</option>`).join('')}</select>` : `<input class="f" data-k="${k}" ${t === 't' ? `maxlength="40" placeholder="${ph}" ${k === 'name' && pe.cat === 'lager' ? 'list="bl"' : ''} ${k === 'name' && pe.cat !== 'feder' ? 'required' : ''}` : `type="number" min="${t === 'n' ? 1 : 0}" max="${k === 'rate' ? 900 : 200}" step="${t === 'n' ? 'any' : 1}" inputmode="${t === 'n' ? 'decimal' : 'numeric'}" ${k === 'rate' || k === 'have' ? 'required' : ''}`} value="${esc(pe[k] ?? '')}">`}</label>`).join('');
+  $('ph').textContent = pe.cat === 'lager' ? 'Bei gängigen Bezeichnungen wie 6902 füllen sich die Maße von selbst.' : pe.cat === 'feder' ? 'Die Härte steht auf der Feder, zum Beispiel 450 x 2.75. Die zweite Zahl ist der Hub in Zoll, mal 25,4 ergibt Millimeter.' : '';
+}
+const pread = () => $('pfs').querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; if (i.type === 'number') { if (i.value === '') delete pe[k]; else pe[k] = +i.value; } else pe[k] = i.value.trim(); });
+$('pfs').addEventListener('input', ev => { if (ev.target.dataset.k !== 'name' || pe.cat !== 'lager') return; const m = STD[(ev.target.value.match(/\d{3,4}/) || [])[0]]; if (m) ['di', 'da', 'w'].forEach((k, i) => $('pfs').querySelector(`[data-k=${k}]`).value = m[i]); });
+$('pc').addEventListener('click', ev => { const c = ev.target.closest('button')?.dataset.pcat; if (c) { pread(); pe.cat = c; pform(); } });
+$('pf_').addEventListener('submit', ev => { ev.preventDefault(); pread(); if (pe.mix === '–') pe.mix = ''; pe.need = pe.need || 0; mark(); const l = bike().parts, i = l.findIndex(x => x.id === pe.id); if (i < 0) l.push(pe); else l[i] = pe; touch(); $('pd').close(); tabs(); light(); msg('Gespeichert'); });
+$('pdel').addEventListener('click', () => { mark(); bike().parts = bike().parts.filter(x => x.id !== pe.id); touch(); $('pd').close(); tabs(); light(); msg('Gelöscht. „Zurück“ holt das Teil wieder.'); });
+$('pcan').addEventListener('click', () => $('pd').close()); $('padd').addEventListener('click', () => partDlg(null));
+
+// ---------- Ereignisse ----------
+const on = (id, ev, f) => $(id).addEventListener(ev, f);
+function bump(id, d) { const p = C.P.find(x => x.id === id), v = +Math.min(p.max, Math.max(p.min, C.s[id] + d * p.st)).toFixed(2); if (v === C.s[id]) return false; bike().ov[id] = v; sel = id; try { navigator.vibrate?.(8); } catch (e) {} touch(); light(); return true; }
+const stop = () => { if (hold) { clearTimeout(hold.t); hold = null; if (late) all_(); } };
+document.addEventListener('pointerdown', ev => { const t = ev.target.closest('[data-s]'); if (!t || ev.button) return; stop(); mark(); const d = t.dataset; hold = { t: 0 }; if (!bump(d.s, +d.d)) msg('Anschlag'); let n = 0; const go = () => { if (!hold) return; if (!bump(d.s, +d.d)) return; n++; hold.t = setTimeout(go, n > 12 ? 45 : 110); }; hold.t = setTimeout(go, 420); });
+for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, stop); document.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-s]')) ev.preventDefault(); });
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('button'); if (!t) return; const d = t.dataset, b = bike(), c = b.cond;
+  if (d.s) { if (ev.detail === 0) { mark(); if (!bump(d.s, +d.d)) msg('Anschlag'); } }
+  else if (d.tab) { show(d.tab); document.querySelector(`[data-tab=${d.tab}]`).focus({ preventScroll: true }); }
+  else if ('chg' in d) open_(bike(), false);
+  else if (d.spr) { mark(); b.ov.rp = +d.spr; sel = 'rp'; touch(); light(); msg('Feder eingebaut. Mit „Eintragen“ gilt sie.'); }
+  else if (d.pnew) partDlg(null, d.pnew);
+  else if (d.pe) partDlg(b.parts.find(x => x.id === d.pe));
+  else if (d.pq) { const x = b.parts.find(q => q.id === d.pq), v = Math.max(0, x.have + +d.n); if (v !== x.have) { mark(); x.have = v; touch(); tabs(); light(); document.querySelector(`[data-pq="${d.pq}"][data-n="${d.n}"]`)?.focus({ preventScroll: true }); } }
+  else if ('tpl' in d) { mark(); for (const [n, i, a, w, need, pos] of V5) if (!b.parts.some(x => x.cat === 'lager' && x.name === n)) b.parts.push({ id: uid(), cat: 'lager', name: n, di: i, da: a, w, need, pos, have: 0 }); touch(); tabs(); light(); msg('Lagersatz eingetragen. Jetzt noch deinen Bestand.'); }
+  else if (d.end) { S.ui.end = d.end; local(); tabs(); document.querySelector(`[data-end=${d.end}]`).focus({ preventScroll: true }); }
+  else if (d.go) { const p = C.P.find(x => x.id === d.go); sel = p.id; S.ui.tab = 'set'; S.ui.end = p.w ? 'w' : p.e; local(); tabs(); light(); $('c-' + p.id).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); $('c-' + p.id).querySelector('[data-d="1"], .on, [data-pad]').focus({ preventScroll: true }); }
+  else if (d.pad) { mark(); b.ov[d.pad] = C.s[d.pad] === +d.v ? 0 : +d.v; sel = d.pad; touch(); light(); }
+  else if (d.g || d.ter || d.sym) {
+    mark(); const tog = (k, v) => c[k] = c[k].includes(v) ? c[k].filter(x => x !== v) : [...c[k], v];
+    if (d.g) c[d.g] = d.v; else if (d.ter) tog('terr', d.ter); else tog('sym', d.sym);
+    if (d.g) t.parentNode.querySelectorAll('button').forEach(x => { const y = x === t; x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); }); else { const y = !t.classList.contains('on'); t.classList.toggle('on', y); t.setAttribute('aria-pressed', y); }
+    touch(); soon();
+  }
+  else if (d.load) { const x = b.saves.find(q => q.id === d.load); mark(); b.ov = { ...x.s }; touch(); show('set'); msg('Werte eingestellt. Mit „Eintragen“ gelten sie.'); }
+  else if (d.cmp) { S.ui.cmp = d.cmp; show('wir'); }
+  else if (d.rm) { mark(); b.saves = b.saves.filter(q => q.id !== d.rm); touch(); light(); msg('Gelöscht. „Zurück“ holt den Eintrag wieder.'); }
+});
+document.addEventListener('focusin', ev => { if (ev.target.dataset?.p) { sel = ev.target.dataset.p; ev.target.select(); } });
+document.addEventListener('keydown', ev => { const t = ev.target; if (!t.dataset?.p) return; if (ev.key === 'Enter') t.blur(); else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); mark(); bump(t.dataset.p, ev.key === 'ArrowUp' ? 1 : -1); t.value = val(C.P.find(x => x.id === t.dataset.p), C.s[t.dataset.p]); t.select(); } });
+document.addEventListener('change', ev => {
+  const t = ev.target; if (!t.dataset.p) return; const p = C.P.find(x => x.id === t.dataset.p), v = parseFloat(t.value.replace(',', '.'));
+  if (Number.isFinite(v)) { const q = +Math.min(p.max, Math.max(p.min, p.click || p.u === 'Stück' ? Math.round(v) : v)).toFixed(2); if (q !== v) msg(`Möglich sind ${val(p, p.min)} bis ${val(p, p.max)}`); if (q !== C.s[p.id]) { mark(); bike().ov[p.id] = q; touch(); } }
+  light(); t.value = val(p, C.s[p.id]);
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (late && !busyUI()) all_(); }, 0));
+let drag = false; document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'bal') { if (!drag) { mark(); drag = true; } bike().cond.bal = +t.value; baln(); touch(); soon(); }
+  else if ((t.id === 'tp' || t.id === 'tfi') && t.value !== '' && t.validity.valid) { mark(); bike().cond[t.id === 'tp' ? 'temp' : 'fill'] = +t.value; touch(); soon(); }
+}); addEventListener('pointerup', () => drag = false);
+on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
+on('cmp', 'change', e => { S.ui.cmp = e.target.value; local(); charts(); });
+on('take', 'click', () => { mark(); for (const p of C.P) bike().ov[p.id] = C.rec.s[p.id]; touch(); show('set'); msg('Vorschlag übernommen. Mit „Eintragen“ gilt er.'); });
+on('drop', 'click', () => { mark(); bike().ov = {}; for (const p of C.P) bike().ov[p.id] = C.ls[p.id]; touch(); light(); msg('Wieder auf dem letzten Stand'); });
+on('undo', 'click', () => { const b = bike(), h = hist[b.id]; if (!h?.length) return; S.bikes[S.bikes.indexOf(b)] = JSON.parse(h.pop()); touch(); all_(); });
+on('sf', 'submit', ev => {
+  ev.preventDefault(); document.activeElement?.dataset?.p && document.activeElement.blur(); calc(); mark(); const b = bike(), s = {}, dt = new Date(); for (const p of C.P) s[p.id] = C.s[p.id];
+  const cond = copyOf(b.cond); cond.sym = []; cond.bal = 0; b.cond.sym = []; b.cond.bal = 0; b.ov = { ...s };
+  b.saves.unshift({ id: uid(), name: $('sn').value.trim() || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock });
+  $('sn').value = ''; $('sn').blur(); touch(); conds(); light(); msg('Eingetragen');
+});
+on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', e === 'f' ? E.FORKS[b.fork].n : E.SHOCKS[b.shock].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); t.push(`Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
+
+// ---------- Rad anlegen und bearbeiten ----------
+let ed = null, isNew = false;
+const BR = [['fox', 'Fox'], ['rockshox', 'RockShox'], ['ohlins', 'Öhlins']], opts = (o, v) => o.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
+const DEF = { dh: { fox: ['fox40', 'x2new'], rockshox: ['boxxer', 'vivid'], ohlins: ['dh38', 'ttx22'] }, x: { fox: ['fox38', 'x2new'], rockshox: ['zeb', 'vivid'], ohlins: ['rxf38', 'ttx22'] }, trail: { fox: ['fox36', 'x2new'], rockshox: ['lyrik22', 'vivid'], ohlins: ['any_ohlins', 'ttxair'] } };
+const def = (t, b) => (DEF[t] || DEF.x)[b];
+function fields() { $('ety').innerHTML = seg(Object.entries(E.TYPES).map(([k, v]) => [k, v.n]), v => v === ed.type, 'data-ty'); parts(); }
+function parts() {
+  const m = (o, b) => Object.entries(o).filter(([, v]) => v.b === b).map(([k, v]) => [k, v.n]), F = E.FORKS[ed.fork], R = E.SHOCKS[ed.shock];
+  $('efb').innerHTML = opts(BR, F.b); $('erb').innerHTML = opts(BR, R.b); $('efm').innerHTML = opts(m(E.FORKS, F.b), ed.fork); $('erm').innerHTML = opts(m(E.SHOCKS, R.b), ed.shock);
+  $('l1').textContent = F.coil ? 'Federhärte Gabel, N/mm' : 'Druck Gabel dabei, psi'; $('l2').textContent = R.coil ? 'Federhärte Dämpfer, lb/in' : 'Druck Dämpfer dabei, psi';
+  $('ef').min = F.tr[0]; $('ef').max = F.tr[1];
+}
+const NF = { ew: 'rider', ek: 'kg', ef: 'f', er: 'r', es: 'stroke', ep: 'prog' };
+function open_(b, n) { ed = copyOf(b); isNew = n; $('dt').textContent = n ? 'Rad anlegen' : 'Rad ändern'; $('new').hidden = n; $('en').value = b.name; for (const k in NF) $(k).value = b[NF[k]]; const c = b.cal; $('c1v').value = c.fv || ''; $('c1m').value = c.fmm || ''; $('c2v').value = c.rv || ''; $('c2m').value = c.rmm || ''; $('del').hidden = $('dup').hidden = n; $('del').textContent = 'Löschen'; $('err').textContent = ''; fields(); $('dlg').showModal(); $('dlg').scrollTop = 0; }
+const travel = () => { const F = E.FORKS[ed.fork].tr, v = Math.max(F[0], Math.min(F[1], +$('ef').value || E.TYPES[ed.type].f)); $('ef').value = ed.type === 'dh' && ed.fork === 'fox40' && v === 200 ? 203 : v; };
+on('ety', 'click', ev => { const t = ev.target.closest('button')?.dataset.ty; if (!t) return; ed.type = t; const T = E.TYPES[t]; $('ek').value = T.kg; $('ef').value = T.f; $('er').value = T.r; $('es').value = T.st; $('ep').value = T.prog; ed.fork = def(t, E.FORKS[ed.fork].b)[0]; ed.shock = def(t, E.SHOCKS[ed.shock].b)[1]; for (const i of ['c1v', 'c1m', 'c2v', 'c2m']) $(i).value = ''; fields(); travel(); });
+const clr = (...a) => a.forEach(i => $(i).value = '');
+on('efb', 'change', e => { ed.fork = def(ed.type, e.target.value)[0]; clr('c1v', 'c1m'); parts(); travel(); }); on('erb', 'change', e => { ed.shock = def(ed.type, e.target.value)[1]; clr('c2v', 'c2m'); parts(); });
+on('efm', 'change', e => { ed.fork = e.target.value; clr('c1v', 'c1m'); parts(); travel(); }); on('erm', 'change', e => { ed.shock = e.target.value; clr('c2v', 'c2m'); parts(); });
+const fresh = () => { if ($('dlg').open) $('dlg').close(); open_(mk('dh', '', 'fox40', 'x2new', { rider: bike().rider, f: 203 }), true); }; on('new', 'click', fresh);
+on('edit', 'click', () => open_(bike(), false)); on('cancel', 'click', () => $('dlg').close());
+on('bf', 'submit', ev => {
+  ev.preventDefault(); const o = ed, c = [+$('c1v').value, +$('c1m').value, +$('c2v').value, +$('c2m').value]; o.name = $('en').value.trim(); if (!o.name) { $('err').textContent = 'Gib dem Rad einen Namen.'; return; }
+  for (const k in NF) o[NF[k]] = +$(k).value;
+  if (!!c[0] !== !!c[1] || !!c[2] !== !!c[3]) { $('err').textContent = 'Zum gemessenen Sag gehören immer beide Werte: Druck oder Federhärte und Millimeter.'; return; }
+  const L = o.r / o.stroke; if (L < 1.8 || L > 4) { $('err').textContent = `Federweg und Hub ergeben eine Übersetzung von ${num(L, 1)}. Üblich sind 2 bis 3,5. Prüf bitte beide Werte.`; return; }
+  if (c[1] && c[1] > o.f * .45 || c[3] && c[3] > o.stroke * .55) { $('err').textContent = 'Der gemessene Sag ist zu groß für diesen Federweg. Prüf bitte die Millimeter.'; return; }
+  o.cal = {}; if (c[0]) { o.cal.fv = c[0]; o.cal.fmm = c[1]; } if (c[2]) { o.cal.rv = c[2]; o.cal.rmm = c[3]; }
+  if (isNew) { S.bikes.push(o); S.ui.sel = o.id; } else { const b = bike(); mark(); if (b.fork !== o.fork) for (const k in o.ov) if (k[0] === 'f') delete o.ov[k]; if (b.shock !== o.shock) for (const k in o.ov) if (k[0] === 'r') delete o.ov[k]; S.bikes[S.bikes.indexOf(b)] = o; }
+  touch(); $('dlg').close(); all_(); msg('Rad gespeichert');
+});
+on('dup', 'click', () => { const b = copyOf(bike()); b.id = uid(); b.name = b.name.slice(0, 34) + ' Kopie'; b.parts = b.parts.map(x => ({ ...x, id: uid(), have: 0 })); S.bikes.push(b); S.ui.sel = b.id; touch(); $('dlg').close(); all_(); });
+on('del', 'click', () => { if ($('del').textContent === 'Löschen') { $('del').textContent = 'Wirklich löschen?'; return; } const b = bike(); if (!b.sample) S.gone.push(b.id); S.dirty = S.dirty.filter(x => x !== b.id); S.bikes = S.bikes.filter(x => x !== b); if (!S.bikes.length) S.bikes = samples().map(x => ({ ...x, id: x.id + uid() })); S.ui.sel = S.bikes[0].id; local(); push(); $('dlg').close(); all_(); });
+
+const ro = new ResizeObserver(() => { if (S.ui.tab === 'wir' && C.b) charts(); }); ro.observe($('v-wir'));
+all_();
+}
