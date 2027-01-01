@@ -5,20 +5,20 @@ const num = (v, d = 0) => Number(v).toLocaleString('de-DE', { minimumFractionDig
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), copyOf = o => JSON.parse(JSON.stringify(o));
 const same = (a, b) => { const k = o => Array.isArray(o) ? o.map(k) : o && typeof o === 'object' ? Object.keys(o).sort().map(x => [x, k(o[x])]) : o; return JSON.stringify(k(a)) === JSON.stringify(k(b)); };
 const cond0 = () => ({ grip: 'mittel', wetter: 'trocken', tempo: 'zuegig', terr: [], bal: 0, sym: [], temp: 15, fill: 20, sf: null, sr: null, df: 0, dr: 0 });
-const mk = (type, name, fork, shock, o) => { const t = E.TYPES[type]; return { v: 2, id: uid(), name, type, kg: t.kg, f: t.f, r: t.r, stroke: t.st, prog: t.prog, rider: 80, fork, shock, cal: {}, cond: cond0(), ov: {}, saves: [], parts: [], ...o }; };
+const mk = (type, name, fork, shock, o) => { const t = E.TYPES[type]; return { v: 2, id: uid(), name, type, kg: t.kg, f: t.f, r: t.r, stroke: t.st, prog: t.prog, rider: 80, fork, shock, cal: {}, cond: cond0(), ov: {}, saves: [], parts: [], plans: [], tests: [], ...o }; };
 const samples = () => [mk('dh', 'Beispiel Downhill', 'fox40', 'dhx2', { id: 'bsp-dh', f: 203, sample: 1 }), mk('enduro', 'Beispiel Enduro', 'fox36', 'floatx', { id: 'bsp-en', sample: 1 }), mk('eenduro', 'Beispiel E-Enduro', 'zeb', 'sdu23', { id: 'bsp-ee', sample: 1 }), mk('trail', 'Beispiel Trail', 'fox36', 'floatx', { id: 'bsp-tr', sample: 1 })];
 const ui0 = { sel: 'bsp-dh', cmp: 'last', tab: 'set', end: 'f' };
 const ok = b => b && typeof b.id === 'string' && E.FORKS[b.fork] && E.SHOCKS[b.shock] && E.TYPES[b.type] && ['kg', 'f', 'r', 'stroke', 'prog', 'rider'].every(k => Number.isFinite(b[k]));
 // ov = Werte, die gerade am Rad eingestellt sind. In der ersten Fassung standen dort nur Abweichungen von der Empfehlung: einmal umrechnen.
 function norm(b) {
-  b = { ...b, parts: Array.isArray(b.parts) ? b.parts : [], cal: b.cal || {}, ov: b.ov || {}, saves: Array.isArray(b.saves) ? b.saves : [], cond: { ...cond0(), ...b.cond } };
+  b = { ...b, parts: Array.isArray(b.parts) ? b.parts : [], cal: b.cal || {}, ov: b.ov || {}, saves: Array.isArray(b.saves) ? b.saves : [], plans: Array.isArray(b.plans) ? b.plans : [], tests: Array.isArray(b.tests) ? b.tests : [], cond: { ...cond0(), ...b.cond } };
   for (const e of ['f', 'r']) if (b.cond.sym.includes(e + '_durch')) { b.cond.sym = b.cond.sym.filter(x => x !== e + '_durch'); b.cond['d' + e] = b.cond['d' + e] || 2; }
   if (b.v !== 2) { const s = E.recommend(b, b.cond, E.base(b).s).s, o = {}; for (const p of E.params(b)) o[p.id] = Number.isFinite(b.ov[p.id]) ? b.ov[p.id] : s[p.id]; b.ov = b.sample ? {} : o; b.v = 2; if (b.sample) b.cond = cond0(); }
   return b;
 }
 let S = { bikes: samples(), ui: { ...ui0 }, dirty: [], gone: [] };
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.bikes)) { const l = j.bikes.filter(ok).map(norm); S = { bikes: l.length ? l : samples(), ui: { ...ui0, ...j.ui }, dirty: j.dirty || [], gone: j.gone || [] }; } } catch (e) {}
-if (!['set', 'heu', 'wir', 'tei', 'log'].includes(S.ui.tab)) S.ui.tab = 'set';
+if (!['set', 'heu', 'tst', 'wir', 'tei', 'log'].includes(S.ui.tab)) S.ui.tab = 'set';
 const bike = () => S.bikes.find(b => b.id === S.ui.sel) || S.bikes[0];
 const local = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -202,21 +202,22 @@ const charts = () => { cmpSel(); for (const e of ['f', 'r']) for (const k of ['s
 // ---------- Verlauf ----------
 function logs() {
   const { b, P, B } = C, { f, r } = E.units(b);
-  $('saves').innerHTML = b.saves.length ? b.saves.map((x, i) => {
+  const ev_ = b.tests.filter(t => t.end).map(t => [t.t0, testCard(t)]), sv_ = b.saves.map((x, i) => {
     const ft = fits(b, x), prev = ft && b.saves.slice(i + 1).find(y => fits(b, y)), a = ft && full(x.s, P, B), q = prev && full(prev.s, P, B), d = prev ? diff(P, q, a) : [];
     const tags = !ft ? '<span>andere Gabel oder anderer Dämpfer</span>' : prev ? d.map(p => `<span>${long(p)} ${val(p, q[p.id])} → <b>${val(p, a[p.id])}</b></span>`).join('') || '<span>unverändert</span>' : P.filter(p => !p.opts || a[p.id]).map(p => `<span>${long(p)} <b>${val(p, a[p.id])}</b></span>`).join('');
     const nt = ['f', 'r'].flatMap(e => [x.cond?.['s' + e] && `Sag ${SE[e]} ${sagT(e, x.cond['s' + e])}${Math.abs(x.cond['s' + e].v - x.s[e + 'p']) > .05 ? ' bei ' + num(x.cond['s' + e].v) : ''}`, x.cond?.['d' + e] && `Durchschlag ${e === 'f' ? 'vorn' : 'hinten'} ${DN[x.cond['d' + e]]}`]).filter(Boolean), XU = E.FORKS[x.fork] && E.SHOCKS[x.shock] && E.units({ ...x, adj: {} });
-    return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3>${XU ? `<p class="s">${esc(XU.f.n)}, ${esc(XU.r.n)}</p>` : ''}${nt.length ? `<div class="tags" style="margin-bottom:4px">${nt.map(q => `<span><b>${q}</b></span>`).join('')}</div>` : ''}<div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).join('') : '<p>Noch kein Eintrag. Stell deine Werte ein und tipp unten auf „Eintragen“.</p>';
+    return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3>${XU ? `<p class="s">${esc(XU.f.n)}, ${esc(XU.r.n)}</p>` : ''}${nt.length ? `<div class="tags" style="margin-bottom:4px">${nt.map(q => `<span><b>${q}</b></span>`).join('')}</div>` : ''}<div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).map((h, i) => [ts(b.saves[i]), h]);
+  $('saves').innerHTML = sv_.length + ev_.length ? [...sv_, ...ev_].sort((x, y) => y[0] - x[0]).map(x => x[1]).join('') : '<p>Noch kein Eintrag. Stell deine Werte ein und tipp unten auf „Eintragen“.</p>';
   $('unitnote').innerHTML = [f, r].map(u => `<b>${esc(u.n)}:</b> ${{ h: 'Tabelle des Herstellers.', r: 'Tabelle eines Radherstellers.', m: 'Kein Tabellenwert des Herstellers.' }[u.q]} ${esc(u.note || '')} Klickzahlen: ${{ h: 'vom Hersteller', r: 'aus der Tabelle eines Radherstellers', t: 'aus einem Test oder nachgezählt', m: 'ungeprüft, zähl bitte nach' }[u.cq || 'm']}.`).join('<br>') + (r.coil ? '<br>Die Federhärte hinten ist aus Gewicht, Federweg, Hub und Ziel-Sag gerechnet.' : '');
   $('src').innerHTML = [...new Set([...f.src, ...r.src, 'com'])].map(k => `<li><a href="${E.SRC[k][1]}">${esc(E.SRC[k][0])}</a></li>`).join('');
 }
 
 function tabs() {
-  const t = S.ui.tab, miss = bike().parts.some(short_); $('tabs').innerHTML = [['set', 'Einstellen', 'dial'], ['heu', 'Heute', 'day'], ['wir', 'Wirkung', 'curve'], ['tei', 'Teile', 'box'], ['log', 'Verlauf', 'log']].map(([v, n, i]) => `<button type="button" data-tab="${v}" class="${v === t ? 'on' : ''}" aria-pressed="${v === t}">${ICON(i)}${n}${v === 'tei' && miss ? '<span class="dot" title="Bestand zu klein"></span>' : ''}</button>`).join('');
-  for (const k of ['set', 'heu', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
+  const t = S.ui.tab, miss = bike().parts.some(short_); $('tabs').innerHTML = [['set', 'Einstellen', 'dial'], ['heu', 'Heute', 'day'], ['tst', 'Test', 'watch'], ['wir', 'Wirkung', 'curve'], ['tei', 'Teile', 'box'], ['log', 'Verlauf', 'log']].map(([v, n, i]) => `<button type="button" data-tab="${v}" class="${v === t ? 'on' : ''}" aria-pressed="${v === t}">${ICON(i)}${n}${v === 'tei' && miss ? '<span class="dot" title="Bestand zu klein"></span>' : ''}</button>`).join('');
+  $('bar').hidden = t === 'tst'; for (const k of ['set', 'heu', 'tst', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
   $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
 }
-function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') stock(); }
+function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') stock(); if (typeof testView === 'function') testView(); }
 function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen …</option>'; $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
 let raf = 0; const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; light(); }); };
 function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs').parentNode.getBoundingClientRect().top; if (y < 0) scrollTo({ top: scrollY + y }); }
@@ -243,6 +244,7 @@ function merge(a, b) { // a = hier, b = aus der Datei
   const sv = new Map(); for (const x of [...a.saves, ...b.saves]) if (!sv.has(x.id)) sv.set(x.id, x); o.saves = copyOf([...sv.values()]).sort((x, y) => ts(y) - ts(x));
   const top = o.saves.find(x => fits(o, x)), mine = M.saves.find(x => fits(o, x)); if (top && (!mine || mine.id !== top.id)) o.ov = { ...top.s }; // neuester Eintrag gilt; noch nicht Eingetragenes bleibt nur, wenn es darauf aufbaut
   const P = a.parts.map(x => ({ ...x })); for (const y of b.parts) { const k = P.findIndex(x => x.id === y.id || pkey(x) === pkey(y)); if (k < 0) P.push({ ...y }); else if ((y.upd || b.upd || 0) > (P[k].upd || a.upd || 0)) P[k] = { ...y, id: P[k].id }; } o.parts = P;
+  for (const k of ['plans', 'tests']) { const m = new Map(); for (const x of [...a[k], ...b[k]]) if (!m.has(x.id) || (x.upd || 0) > (m.get(x.id).upd || 0)) m.set(x.id, x); o[k] = copyOf([...m.values()]).sort((x, y) => (y.t0 || y.upd || 0) - (x.t0 || x.upd || 0)); } // laufende und gefahrene Tests: jüngster Stand gilt
   return o;
 }
 async function take(fl) {
@@ -368,13 +370,16 @@ on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target
 on('cmp', 'change', e => { S.ui.cmp = e.target.value; local(); charts(); });
 on('take', 'click', () => { mark(); for (const p of C.P) bike().ov[p.id] = C.rec.s[p.id]; touch(); show('set'); msg('Vorschlag übernommen. Mit „Eintragen“ gilt er.'); });
 on('drop', 'click', () => { mark(); bike().ov = {}; for (const p of C.P) bike().ov[p.id] = C.ls[p.id]; touch(); light(); msg('Wieder auf dem letzten Stand'); });
-on('undo', 'click', () => { const b = bike(), h = hist[b.id]; if (!h?.length) return; S.bikes[S.bikes.indexOf(b)] = JSON.parse(h.pop()); touch(); all_(); });
+on('undo', 'click', () => { const b = bike(), h = hist[b.id]; if (!h?.length) return; S.bikes[S.bikes.indexOf(b)] = { ...JSON.parse(h.pop()), plans: b.plans, tests: b.tests }; touch(); all_(); });
 on('sf', 'submit', ev => {
-  ev.preventDefault(); document.activeElement?.dataset?.p && document.activeElement.blur(); calc(); mark(); const b = bike(), s = {}, dt = new Date(); for (const p of C.P) s[p.id] = C.s[p.id];
-  const cond = copyOf(b.cond); cond.sym = []; cond.bal = 0; Object.assign(b.cond, { sym: [], bal: 0, sf: null, sr: null, df: 0, dr: 0 }); b.ov = { ...s };
-  b.saves.unshift({ id: uid(), t: +dt, name: $('sn').value.trim() || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock, ...(b.fn && { fn: b.fn }), ...(b.rn && { rn: b.rn }) });
-  $('sn').value = ''; $('sn').blur(); touch(); conds(); light(); msg('Eingetragen');
+  ev.preventDefault(); document.activeElement?.dataset?.p && document.activeElement.blur(); calc(); mark(); book($('sn').value.trim()); $('sn').value = ''; $('sn').blur(); msg('Eingetragen');
 });
+function book(name) {
+  const b = bike(), s = {}, dt = new Date(); for (const p of C.P) s[p.id] = C.s[p.id];
+  const cond = copyOf(b.cond); cond.sym = []; cond.bal = 0; Object.assign(b.cond, { sym: [], bal: 0, sf: null, sr: null, df: 0, dr: 0 }); b.ov = { ...s };
+  b.saves.unshift({ id: uid(), t: +dt, name: name || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock, ...(b.fn && { fn: b.fn }), ...(b.rn && { rn: b.rn }) });
+  touch(); conds(); light();
+}
 on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', E.units(b)[e].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); const m = b.cond['s' + e] || C.last?.cond?.['s' + e]; t.push(m ? `Sag gemessen: ${sagT(e, m)}` : `Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
 
 // ---------- Rad anlegen und bearbeiten ----------
@@ -457,5 +462,130 @@ $('hi').addEventListener('close', () => { S.ui.hi = 1; local(); if (late) all_()
 if (!S.ui.hi) setTimeout(() => $('hi').showModal(), 0);
 
 const ro = new ResizeObserver(() => { if (S.ui.tab === 'wir' && C.b) charts(); }); ro.observe($('v-wir'));
+
+// ---------- Testmodus: Test vorbereiten, Lap für Lap einstellen, fahren, bewerten, auswerten ----------
+// b.plans = gespeicherte Tests, b.tests = gefahrene oder laufende Tests (laufend = ohne end), liegen am Rad und damit in Sicherung und Abgleich
+const WO = ['nein', 'vorn', 'hinten', 'beides'], RB = ['bleibt unten', 'passt', 'springt'];
+const TQ = [
+  ['ge', 'Gesamtgefühl', 5], ['gf', 'Grip vorn', 5], ['gr', 'Grip hinten', 5], ['ba', 'Balance', ['vorderlastig', 'passt', 'hecklastig']],
+  ['ws', 'Sackt weg', WO], ['tf', 'Zu tief im Federweg', WO], ['un', 'Unruhig bei schnellen Schlägen', WO], ['xf', 'Ausfedern vorn', RB], ['xr', 'Ausfedern hinten', RB],
+  ['df', 'Durchschlag vorn', DN], ['dr', 'Durchschlag hinten', DN], ['hk', 'Halt in Anliegern', 5], ['ap', 'Armpump', ['nein', 'etwas', 'stark']], ['vt', 'Vertrauen', 5],
+];
+const TG = [['Gesamt', ['ge', 'vt']], ['Grip und Balance', ['gf', 'gr', 'ba', 'hk']], ['Fahrwerk', ['ws', 'tf', 'un', 'xf', 'xr', 'df', 'dr']], ['Körper', ['ap']]], tq = id => TQ.find(q => q[0] === id);
+const pts = (q, v) => q[2] === 5 ? (v - 1) / 4 : q[2] === WO ? [1, .5, .5, 0][v] : q[2] === RB || q[0] === 'ba' ? +(v === 1) : 1 - v / 2;
+const feel = r => { const a = TQ.filter(q => r[q[0]] != null).map(q => pts(q, r[q[0]])); return a.length ? Math.round(a.reduce((x, y) => x + y) / a.length * 100) : null; };
+const secs = t => { const m = String(t || '').trim().match(/^(?:(\d+)[:.])?(\d+)(?:[.,](\d+))?$/); return m ? (+m[1] || 0) * 60 + +m[2] + (m[3] ? +('.' + m[3]) : 0) : null; };
+const live = b => b.tests.find(t => !t.end), plus = (b, k, x) => { b[k] = [x, ...b[k].filter(y => y.id !== x.id)]; x.upd = Date.now(); };
+let tv = { v: 'list' }, arm = '';
+const PL = () => C.P.filter(p => !p.opts), stepT = (p, d) => p.click ? `${Math.abs(d)} ${Math.abs(d) === 1 ? 'Klick' : 'Klicks'} ${d > 0 ? 'auf' : 'zu'}` : `${num(Math.abs(d) * p.st, p.d && p.st < 1 ? p.d : 0)} ${p.u} ${d > 0 ? 'mehr' : 'weniger'}`;
+const unitOf = x => ({ fork: x.fork, shock: x.shock, ...(x.fn && { fn: x.fn }), ...(x.rn && { rn: x.rn }) });
+const big = (a, t, c = 'pri') => `<button type="button" class="${c} tbig" data-t="${a}">${t}</button>`, two = (a, t, q) => `<button type="button" data-t="${a}" data-arm="${esc(q)}">${arm === a ? esc(q) : t}</button>`;
+
+function testView() {
+  const b = bike(), t = live(b), run = S.ui.tab === 'tst' && !!t && tv.v !== 'res'; document.body.classList.toggle('tm', run); if (S.ui.tab !== 'tst') return;
+  if (tv.b !== b.id) tv = { v: 'list', b: b.id };
+  $('v-tst').innerHTML = run ? lapView(b, t) : tv.v === 'edit' ? planView(tv.p) : tv.v === 'res' ? resView(b, b.tests.find(x => x.id === tv.id)) : listView(b);
+}
+const sum_ = p => p.steps.slice(0, p.laps - 1).filter(x => x.k).length;
+function listView(b) {
+  const done = b.tests.filter(t => t.end);
+  return `<div class="head"><h1>Test</h1><button type="button" class="pri ib" data-t="new">${ICON('plus')}Test vorbereiten</button></div>` +
+    (b.plans.length ? b.plans.map(p => { const n = tv.n?.[p.id] || p.laps; return `<div class="sv"><h3>${esc(p.name)}</h3><p class="s">${p.track ? esc(p.track) + ', ' : ''}${sum_(p) ? `${sum_(p)} ${sum_(p) === 1 ? 'Änderung' : 'Änderungen'} geplant` : 'ohne geplante Änderungen'}</p><div class="tst"><b>Laps</b><div class="st"><button type="button" data-t="ln" data-id="${esc(p.id)}" data-n="-1" aria-label="eine Lap weniger" ${n < 2 ? 'disabled' : ''}>−</button><span class="qt">${n}</span><button type="button" data-t="ln" data-id="${esc(p.id)}" data-n="1" aria-label="eine Lap mehr" ${n > 19 ? 'disabled' : ''}>+</button></div></div>${big('go" data-id="' + esc(p.id), 'Test starten')}<div class="row"><button type="button" data-t="ed" data-id="${esc(p.id)}">Ändern</button>${two('dp" data-id="' + esc(p.id), 'Löschen', 'Wirklich löschen?')}</div></div>`; }).join('')
+      : `<div class="sv"><p>Bereite zu Hause vor, was du testen willst. An der Strecke führt dich die App durch jede Lap: erst einstellen, dann fahren, dann bewerten. Am besten änderst du pro Lap nur eine Sache.</p></div>`) +
+    (done.length ? `<h2 style="margin:22px 0 4px">Gefahrene Tests</h2>` + done.map(t => testCard(t)).join('') : '');
+}
+const testCard = t => { const w = best(t); return `<div class="sv"><h3>${ICON('watch')}<b class="tn">${esc(t.name)}</b><span>${new Date(t.t0).toLocaleDateString('de-DE')}</span></h3><p class="s">${t.track ? esc(t.track) + ', ' : ''}${t.runs.length} ${t.runs.length === 1 ? 'Lap' : 'Laps'}${w ? `, bestes Gefühl in Lap ${w.n}` : ''}</p><div class="row"><button type="button" data-t="res" data-id="${esc(t.id)}">Auswerten</button></div></div>`; };
+
+// Vorbereiten
+function planView(p) {
+  const P = PL(), b = C.b, sv = b.saves.filter(x => fits(b, x)).slice(0, 12), o = (v, n, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(n)}</option>`;
+  let h = `<div class="head"><h1>${p.neu ? 'Test vorbereiten' : 'Test ändern'}</h1></div><div class="sv"><div class="g"><label>Name<input class="f" data-tp="name" maxlength="40" value="${esc(p.name)}" placeholder="zum Beispiel Druckstufe vorn"></label><label>Strecke<input class="f" data-tp="track" maxlength="40" value="${esc(p.track)}"></label><label class="full">Ausgangssetup<select class="f" data-tp="base">${o('', 'was beim Start eingestellt ist', p.base)}${sv.map(x => o(x.id, `${x.name}, ${x.date}`, p.base)).join('')}</select></label><label class="full">Jede Änderung geht aus vom<select class="f" data-tp="ref">${o('base', 'Ausgangssetup', p.ref)}${o('last', 'Setup der letzten Lap', p.ref)}</select></label></div></div>`;
+  h += `<div class="sv"><div class="tst" style="margin:0"><b>Laps</b><div class="st"><button type="button" data-t="pn" data-n="-1" aria-label="eine Lap weniger" ${p.laps < 2 ? 'disabled' : ''}>−</button><span class="qt">${p.laps}</span><button type="button" data-t="pn" data-n="1" aria-label="eine Lap mehr" ${p.laps > 19 ? 'disabled' : ''}>+</button></div></div><div class="plr"><b>Lap 1</b><span class="s">Ausgangssetup, zum Einfahren und Vergleichen</span></div>`;
+  for (let i = 0; i < p.laps - 1; i++) { const s = p.steps[i] || {}, q = P.find(x => x.id === s.k); h += `<div class="plr"><b>Lap ${i + 2}</b><select class="f" data-tk="${i}" aria-label="Lap ${i + 2}, was ändern">${o('', 'entscheide ich vor Ort', s.k || '')}${P.map(x => o(x.id, x.w ? long(x) : x.click ? `${long(x)}` : `${x.e === 'f' ? 'Gabel' : 'Dämpfer'} ${x.n}`, s.k)).join('')}</select>${q ? `<select class="f" data-td="${i}" aria-label="Lap ${i + 2}, wie viel">${[1, 2, 3, 4, 5, -1, -2, -3, -4, -5].map(d => `<option value="${d}" ${d === s.d ? 'selected' : ''}>${stepT(q, d)}</option>`).join('')}</select>` : ''}</div>`; }
+  return h + `</div>${big('sp', 'Test speichern')}<div class="row"><button type="button" data-t="list">Abbrechen</button></div>`;
+}
+
+// Eine Lap: einstellen, fahren, bewerten
+const moves = (a, z) => diff(PL(), a, z).map(p => { const d = z[p.id] - a[p.id]; return `<div class="mv ${p.click ? 'lh'.includes(p.id[1]) ? 'co' : 're' : ''}">${ICON(IC(p))}<div><strong>${long(p)}</strong><span>${val(p, a[p.id])} → <b>${val(p, z[p.id])}</b></span></div><em>${p.click ? stepT(p, d) : `${d > 0 ? 'mehr' : 'weniger'} ${p.u}`}</em></div>`; }).join('');
+function lapView(b, t) {
+  const c = t.cur, n = t.runs.length + 1, top = `<div class="lap"><strong>Lap ${n} <span>von ${t.laps}</span></strong><i>${esc([t.name, t.track].filter(Boolean).join(', '))}</i></div><div class="phs">${['Einstellen', 'Fahren', 'Bewerten'].map((x, i) => `<span class="${['set', 'ride', 'rate'][i] === c.ph ? 'on' : ''}">${i + 1}. ${x}</span>`).join('')}</div>`, end = two('end', 'Test beenden', t.runs.length || c.ph === 'rate' && feel(c.rate) != null ? 'Beenden und auswerten?' : 'Ohne Lap beenden?');
+  if (!fits(b, t)) return top + `<div class="sv"><p>Gabel oder Dämpfer am Rad sind andere als beim Start des Tests. Stell sie unter „Rad ändern“ zurück oder beende den Test.</p></div><div class="row">${end}</div>`;
+  if (c.ph === 'set') {
+    const from = full(c.from, C.P, C.B), m = moves(from, C.s), open = c.more || n > 1 && !c.k;
+    return top + `<div class="sv">${m ? `<h2>Stell jetzt ein</h2>${m}` : `<h2>${n === 1 ? 'Alles bleibt, wie es ist' : 'Noch nichts geändert'}</h2><p class="s">${n === 1 ? 'Lap 1 fährst du mit dem Ausgangssetup.' : 'Ändere am besten nur eine Sache. Mit demselben Setup nochmal fahren geht auch.'}</p>`}</div>${n > 1 && !c.k ? hint(b, t) : ''}
+<details class="sv mo" ${open ? 'open' : ''}><summary>Selbst ändern</summary>${PL().map(p => `<div class="tst"><b>${long(p)}</b><div class="st">${[[p.click ? 1 : -1, p.click ? '+' : '−', p.click ? 'auf' : 'weniger'], 0, [p.click ? -1 : 1, p.click ? '−' : '+', p.click ? 'zu' : 'mehr']].map(x => x ? `<button type="button" data-t="bp" data-k="${p.id}" data-n="${x[0]}" aria-label="${esc(long(p))} ${x[2]}">${x[1]}</button>` : `<span class="qt">${val(p, C.s[p.id])}</span>`).join('')}</div></div>`).join('')}<p class="s">Plus heißt bei Klicks weiter auf, Minus weiter zu.</p></details>
+${big('ride', 'Ist eingestellt, ich fahre')}<div class="row">${t.runs.length ? `<button type="button" data-t="re">Lap ${n - 1} nochmal bewerten</button>` : ''}${end}</div>`;
+  }
+  if (c.ph === 'ride') return top + `<div class="sv rd">${ICON('bike')}<h2>Fahr Lap ${n}</h2><p class="s">Komm danach hierher zurück, auch wenn die App zwischendurch zu war.</p></div>${big('rate', 'Bin unten, bewerten')}<div class="row"><button type="button" data-t="back">Zurück zum Einstellen</button>${end}</div>`;
+  const r = c.rate;
+  return top + TG.map(([g, l]) => `<div class="sv"><h2>${g}</h2>${l.map(id => { const q = tq(id), o = q[2] === 5 ? [1, 2, 3, 4, 5].map(x => [x, x]) : q[2].map((x, i) => [i, x]); return `<div class="rq"><div><b>${q[1]}</b>${q[2] === 5 ? '<small>1 schlecht, 5 super</small>' : ''}</div><div class="rb n${o.length}">${o.map(([v, x]) => `<button type="button" data-rq="${id}" data-v="${v}" class="${r[id] === v ? 'on' : ''}" aria-pressed="${r[id] === v}" aria-label="${q[1]}: ${x}">${x}</button>`).join('')}</div></div>`; }).join('')}</div>`).join('') +
+    `<div class="sv"><div class="g"><label>Zeit, freiwillig<input class="f" data-tc="time" inputmode="text" maxlength="10" placeholder="2:34,5" value="${esc(c.time || '')}"></label><label class="full">Notiz<input class="f" data-tc="note" maxlength="120" value="${esc(c.note || '')}"></label></div></div>` +
+    (n < t.laps ? big('next', `Weiter zu Lap ${n + 1}`) : big('fin', 'Test auswerten')) + `<div class="row">${n < t.laps ? '' : '<button type="button" data-t="one">Noch eine Lap</button>'}<button type="button" data-t="toride">Zurück</button>${n < t.laps ? end : ''}</div>`;
+}
+// Vorschlag aus der Bewertung der letzten Lap, gleiche Regeln wie unter „Heute“
+function hint(b, t) {
+  const l = t.runs[t.runs.length - 1], r = l.rate, sym = [], w = (id, f, h) => { if (r[id] & 1) sym.push(f); if (r[id] & 2) sym.push(h); };
+  w('ws', 'f_tief', 'r_sack'); w('tf', 'f_tief', 'r_sack'); w('un', 'f_hart', 'r_hart'); if (r.xf === 0) sym.push('f_pack'); if (r.xf === 2) sym.push('f_nerv'); if (r.xr === 0) sym.push('r_pack'); if (r.xr === 2) sym.push('r_kick');
+  const c = { ...b.cond, sf: null, sr: null, df: r.df || 0, dr: r.dr || 0, bal: 0, sym: [...new Set(sym)] }, k = E.recommend(b, c, full(l.s, C.P, C.B), b.cond), q = PL().filter(p => k.reasons[p.id]).sort((a, z) => k.reasons[z.id].length - k.reasons[a.id].length || (z.click ? 1 : 0) - (a.click ? 1 : 0)).slice(0, 3);
+  return q.length ? `<div class="sv"><h2>Passt zu deiner Bewertung</h2>${q.map(p => `<div class="tst hq"><div><b>${long(p)} ${val(p, l.s[p.id])} → ${val(p, k.s[p.id])}</b><p class="s">${esc([...new Set(k.reasons[p.id])].join(', '))}</p></div><button type="button" data-t="hn" data-k="${p.id}" data-n="${k.s[p.id]}">Nehmen</button></div>`).join('')}<p class="s">Das sind Faustregeln. Nimm am besten nur eine.</p></div>` : '';
+}
+
+// Auswerten
+const best = t => { const l = t.runs.map((r, i) => ({ n: i + 1, f: feel(r.rate), g: r.rate.ge || 0 })).filter(x => x.f != null); return l.length > 1 ? l.sort((a, b) => b.f - a.f || b.g - a.g)[0] : null; };
+function resView(b, t) {
+  if (!t) return listView(b); const ft = fits(b, t), P = PL(), R = t.runs, f = R.map(r => feel(r.rate)), T = R.map(r => secs(r.time)), w = best(t), mt = Math.min(...T.filter(x => x != null)), S0 = R.map(r => full(r.s, C.P, C.B));
+  const row = (h, c, k = '') => `<tr class="${k}"><th scope="row">${h}</th>${c.map(x => `<td class="${x && x.b ? 'bst' : ''} ${x && x.c ? 'chg' : ''}">${x == null || x.v == null ? '–' : x.v}</td>`).join('')}</tr>`, head = g => `<tr class="gh"><th scope="rowgroup" colspan="${R.length + 1}"><span>${g}</span></th></tr>`;
+  const ch = ft ? P.filter(p => S0.some(s => diff([p], S0[0], s).length)) : [];
+  return `<div class="head"><h1>${esc(t.name)}</h1><button type="button" data-t="list">Alle Tests</button></div><p class="s">${esc([t.track, new Date(t.t0).toLocaleDateString('de-DE'), `${R.length} ${R.length === 1 ? 'Lap' : 'Laps'}${R.length < t.laps ? ` von ${t.laps} geplanten` : ''}`].filter(Boolean).join(', '))}</p>` +
+    (w ? `<div class="sv win">${ICON('flag')}<div><h2>Lap ${w.n} fühlte sich am besten an</h2><p class="s">Gefühl ${w.f} von 100.${Number.isFinite(mt) ? ` Die schnellste war Lap ${T.indexOf(mt) + 1} mit ${esc(R[T.indexOf(mt)].time)}.` : ''}</p></div></div>` : '') +
+    `<div class="tw" tabindex="0" role="region" aria-label="Laps im Vergleich"><table><thead><tr><th></th>${R.map((r, i) => `<th scope="col" class="${w && w.n === i + 1 ? 'bst' : ''}">Lap ${i + 1}</th>`).join('')}</tr></thead><tbody>${row('Gefühl, bis 100', f.map(x => ({ v: x, b: w && x === w.f })))}${T.some(x => x != null) ? row('Zeit', T.map((x, i) => ({ v: x == null ? null : esc(R[i].time), b: x === mt }))) : ''}${ch.length ? head('Geändert') + ch.map(p => row(long(p), S0.map((s, i) => ({ v: val(p, s[p.id]), c: i && diff([p], S0[i - 1], s).length })))).join('') : ''}${head('Bewertung')}${TQ.filter(q => R.some(r => r.rate[q[0]] != null)).map(q => { const a = R.map(r => r.rate[q[0]]), m = Math.max(...a.filter(x => x != null).map(x => pts(q, x))), all = a.every(x => x == null || pts(q, x) === m); return row(q[1], a.map(x => x == null ? null : ({ v: q[2] === 5 ? x : q[2][x], b: !all && pts(q, x) === m }))); }).join('')}</tbody></table></div>` +
+    (R.some(r => r.note) ? `<div class="sv">${R.map((r, i) => r.note ? `<p><b>Lap ${i + 1}:</b> ${esc(r.note)}</p>` : '').join('')}</div>` : '') +
+    `<div class="sv"><h2>Setup übernehmen</h2><p class="s">${ft ? 'Das Setup der Lap wird eingestellt und im Verlauf eingetragen.' : 'Geht nur mit der Gabel und dem Dämpfer, mit denen du getestet hast.'}</p><div class="row">${R.map((r, i) => `<button type="button" data-t="tk" data-n="${i}" class="${w && w.n === i + 1 ? 'pri' : ''}" ${ft ? '' : 'disabled'}>Lap ${i + 1}</button>`).join('')}</div></div><p class="s" style="margin:10px 0">Das Gefühl ist der Mittelwert aus allen Punkten, die du bewertet hast. Alle zählen gleich viel.</p><div class="row"><button type="button" data-t="ag" data-id="${esc(t.id)}">Test nochmal vorbereiten</button>${two('dt" data-id="' + esc(t.id), 'Test löschen', 'Wirklich löschen?')}</div>`;
+}
+
+// Ablauf
+function startTest(p) {
+  const b = bike(), x = p.base && b.saves.find(y => y.id === p.base && fits(b, y)), s0 = { ...C.s }, s = x ? full(x.s, C.P, C.B) : { ...C.s }; if (x) for (const q of C.P) if (q.opts) s[q.id] = C.s[q.id];
+  const t = { id: uid(), name: p.name, track: p.track, laps: tv.n?.[p.id] || p.laps, steps: copyOf(p.steps), ref: p.ref, ...unitOf(b), t0: Date.now(), base: pick(s), runs: [], cur: { ph: 'set', from: pick(C.last ? C.ls : s0), rate: {} } };
+  if (!x) t.cur.from = pick(s0); mark(); b.ov = { ...pick(s) }; plus(b, 'tests', t); tsave(t);
+}
+const pick = s => Object.fromEntries(C.P.map(p => [p.id, s[p.id]]));
+function tsave(t) { t.upd = Date.now(); touch(); light(); }
+function runOf(t) { const c = t.cur; return { t: Date.now(), s: pick(C.s), rate: { ...c.rate }, time: (c.time || '').trim(), note: (c.note || '').trim() }; }
+function nextLap(t) {
+  const b = bike(), i = t.runs.length - 1, st = t.steps[i], l = full(t.runs[i].s, C.P, C.B), p = st?.k && PL().find(x => x.id === st.k), s = p && t.ref !== 'last' ? full(t.base, C.P, C.B) : { ...l };
+  if (p) { s[p.id] = +Math.min(p.max, Math.max(p.min, p.psi ? (Math.round(s[p.id] * PSI) + st.d) / PSI : s[p.id] + st.d * p.st)).toFixed(2); }
+  for (const q of C.P) if (q.opts) s[q.id] = l[q.id]; b.ov = pick(s); t.cur = { ph: 'set', k: p ? p.id : '', from: pick(l), rate: {} };
+}
+function endTest(t) { const b = bike(); if (t.cur.ph === 'rate' && feel(t.cur.rate) != null) t.runs.push(runOf(t)); const l = t.runs[t.runs.length - 1]; if (t.cur.ph !== 'rate' || !l) b.ov = { ...(l ? l.s : t.base) }; if (!t.runs.length) { b.tests = b.tests.filter(x => x !== t); tv = { v: 'list', b: b.id }; touch(); light(); msg('Test beendet, ohne Lap'); return; } t.end = Date.now(); delete t.cur; tv = { v: 'res', id: t.id, b: b.id }; tsave(t); }
+$('v-tst').addEventListener('click', ev => {
+  const e = ev.target.closest('button'); if (!e) { if (arm) { arm = ''; testView(); } return; } const d = e.dataset, b = bike(), t = live(b), a = d.t; let up = 1;
+  if (d.rq) { const v = +d.v; t.cur.rate[d.rq] === v ? delete t.cur.rate[d.rq] : t.cur.rate[d.rq] = v; for (const x of e.parentNode.children) { const on = t.cur.rate[d.rq] === +x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } t.upd = Date.now(); touch(); try { navigator.vibrate?.(8); } catch (x) {} return; }
+  if (!a) return; const key = a + (d.id ? '" data-id="' + d.id : ''); if (d.arm && arm !== key) { arm = key; testView(); $('v-tst').querySelector(`[data-t="${a}"]${d.id ? `[data-id="${d.id}"]` : ''}[data-arm]`)?.focus({ preventScroll: true }); return; } arm = '';
+  const P = b.plans.find(x => x.id === d.id);
+  if (a === 'new') tv = { v: 'edit', b: b.id, p: { id: uid(), neu: 1, name: '', track: '', base: '', ref: 'base', laps: 4, steps: [] } };
+  else if (a === 'ed') tv = { v: 'edit', b: b.id, p: copyOf(P) };
+  else if (a === 'ag') { const o = b.tests.find(x => x.id === d.id); tv = { v: 'edit', b: b.id, p: { id: uid(), neu: 1, name: o.name, track: o.track, base: '', ref: o.ref, laps: o.laps, steps: copyOf(o.steps) } }; }
+  else if (a === 'list') tv = { v: 'list', b: b.id };
+  else if (a === 'res') { if (S.ui.tab !== 'tst') return; tv = { v: 'res', id: d.id, b: b.id }; }
+  else if (a === 'ln') { tv.n = { ...tv.n, [d.id]: (tv.n?.[d.id] || P.laps) + +d.n }; up = 0; }
+  else if (a === 'pn') { tv.p.laps += +d.n; up = 0; }
+  else if (a === 'sp') { const p = tv.p; p.name = p.name.trim() || 'Test ' + (b.plans.length + 1); p.track = p.track.trim(); p.steps = p.steps.slice(0, p.laps - 1).map(x => x && x.k ? x : {}); for (let i = 0; i < p.steps.length; i++) p.steps[i] = p.steps[i] || {}; delete p.neu; mark(); plus(b, 'plans', p); tv = { v: 'list', b: b.id }; touch(); msg('Test gespeichert'); }
+  else if (a === 'dp') { mark(); b.plans = b.plans.filter(x => x.id !== d.id); touch(); }
+  else if (a === 'dt') { mark(); b.tests = b.tests.filter(x => x.id !== d.id); tv = { v: 'list', b: b.id }; touch(); }
+  else if (a === 'go') startTest(P);
+  else if (a === 'bp') { t.cur.more = 1; bump(d.k, +d.n); up = 0; t.upd = Date.now(); touch(); light(); }
+  else if (a === 'hn') { b.ov[d.k] = +d.n; t.cur.more = 1; tsave(t); up = 0; }
+  else if (a === 'ride') { t.cur.ph = 'ride'; tsave(t); } else if (a === 'rate' || a === 'toride' || a === 'back') { t.cur.ph = { rate: 'rate', toride: 'ride', back: 'set' }[a]; tsave(t); }
+  else if (a === 'next') { t.runs.push(runOf(t)); nextLap(t); tsave(t); } else if (a === 'one') { t.laps++; t.runs.push(runOf(t)); nextLap(t); tsave(t); }
+  else if (a === 're') { const r = t.runs.pop(), q = t.runs[t.runs.length - 1]; b.ov = { ...r.s }; t.cur = { ph: 'rate', from: q ? q.s : t.base, rate: r.rate, time: r.time, note: r.note, k: t.steps[t.runs.length - 1]?.k || '' }; tsave(t); }
+  else if (a === 'fin' || a === 'end') endTest(t);
+  else if (a === 'tk') { const o = b.tests.find(x => x.id === tv.id), r = o.runs[+d.n]; mark(); b.ov = { ...r.s }; calc(); book(`${o.name}, Lap ${+d.n + 1}`); msg(`Lap ${+d.n + 1} ist jetzt dein Setup`); }
+  testView(); if (up) { const y = $('tabs').parentNode.getBoundingClientRect().top; scrollTo({ top: Math.max(0, scrollY + y) }); } else if (d.n && a !== 'tk') $('v-tst').querySelector(`[data-t="${a}"][data-n="${d.n}"]${d.k ? `[data-k="${d.k}"]` : d.id ? `[data-id="${d.id}"]` : ''}`)?.focus({ preventScroll: true });
+});
+$('v-tst').addEventListener('input', ev => { const d = ev.target.dataset, v = ev.target.value, p = tv.p; if (d.tc) { const t = live(bike()); t.cur[d.tc] = v; t.upd = Date.now(); touch(); } else if (d.tp) p[d.tp] = v; });
+$('v-tst').addEventListener('change', ev => { const d = ev.target.dataset, v = ev.target.value, p = tv.p; if (d.tk) { p.steps[+d.tk] = v ? { k: v, d: p.steps[+d.tk]?.d || 1 } : {}; testView(); $('v-tst').querySelector(`[data-tk="${d.tk}"]`).focus({ preventScroll: true }); } else if (d.td) p.steps[+d.td].d = +v; });
+$('saves').addEventListener('click', ev => { const d = ev.target.closest('[data-t=res]')?.dataset; if (!d) return; tv = { v: 'res', id: d.id, b: bike().id }; show('tst'); });
+if (live(bike())) S.ui.tab = 'tst';
 all_();
 }
