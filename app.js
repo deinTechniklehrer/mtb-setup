@@ -60,7 +60,7 @@ sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.'
 
 // ---------- Rückgängig ----------
 const hist = {}; let hold = null, late = false;
-const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('xd').open || $('ni').open || $('kd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input,textarea');
+const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('xd').open || $('ni').open || $('kd').open || $('le').open || $('pd').open || $('hi').open || document.activeElement?.matches('input,textarea');
 const mark = () => { const b = bike(), h = hist[b.id] = hist[b.id] || [], j = JSON.stringify(b); if (h[h.length - 1] !== j) h.push(j); if (h.length > 60) h.shift(); };
 let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mt); mt = setTimeout(() => $('msg').classList.remove('on'), 2200); };
 
@@ -241,7 +241,7 @@ $('exp').addEventListener('click', async () => {
   try {
     if (window.claude?.use) { const dl = await claude.use('downloads'); if (!dl) throw 0; await dl.save({ filename: name, data: blob }); }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-    S.ui.bk = +d; local(); bkInfo(); msg('Datei gesichert');
+    S.ui.bk = +d; local(); bkInfo(); $('leb').textContent = 'Gesichert, nochmal sichern'; msg('Datei gesichert');
   } catch (e) { msg('Sichern hat nicht geklappt'); }
 });
 $('imp').addEventListener('click', () => $('impf').click());
@@ -653,6 +653,20 @@ const nickAsk = d => { $(d === 'hi' ? 'hin' : 'nin').value = S.ui.nick || ''; $(
 for (const [d, i] of [['hi', 'hin'], ['ni', 'nin']]) { $(d).querySelector('form').addEventListener('submit', ev => { if (!$(i).value.trim()) { ev.preventDefault(); $(i).value = ''; $(i).reportValidity(); } else nickSet($(i).value); }); }
 $('hib').addEventListener('click', () => nickAsk('hi')); $('nib').addEventListener('click', () => nickAsk('ni')); $('nix').addEventListener('click', () => $('ni').close());
 $('hi').addEventListener('close', () => { S.ui.hi = 1; local(); if (late) all_(); }); $('ni').addEventListener('close', () => { if (late) all_(); });
+// ---------- App leeren: alles löschen, von vorn anfangen ----------
+on('lea', 'click', () => {
+  const own = S.bikes.filter(b => !b.sample), sum = f => own.reduce((a, b) => a + f(b), 0), w = (n, a, z) => n ? `${n} ${n === 1 ? a : z}` : '';
+  const l = [w(own.length, 'Rad', 'Räder'), w(sum(b => b.saves.length), 'Eintrag im Verlauf', 'Einträge im Verlauf'), w(sum(b => b.tests.filter(t => !t.race).length + b.plans.length), 'Test', 'Tests'), w(sum(b => b.tests.filter(t => t.race).length), 'Rennen', 'Rennen'), w(sum(b => b.parts.length), 'Teil', 'Teile'), w(KL.length, 'Datei von Kolleg*innen', 'Dateien von Kolleg*innen'), S.ui.nick ? 'dein Nickname' : ''].filter(Boolean);
+  $('lel').innerHTML = (l.length ? l : ['alle Einstellungen']).map(x => `<li>${esc(x)}</li>`).join(''); $('lek').textContent = window.claude?.use ? 'Auch in deinem Claude-Konto wird alles gelöscht. Zeigt ein anderes Gerät danach noch Räder, leer die App dort auch.' : 'Das gilt nur für dieses Gerät.';
+  $('leb').textContent = 'Vorher Datei sichern'; $('les').hidden = !own.length; $('lec').checked = false; $('ley').disabled = true; $('le').showModal(); $('len').focus();
+});
+on('lec', 'change', () => { $('ley').disabled = !$('lec').checked; }); on('len', 'click', () => $('le').close()); on('leb', 'click', () => $('exp').click());
+on('ley', 'click', () => {
+  if (!$('lec').checked) return; clearTimeout(timer); const gone = window.claude?.use ? [...new Set([...S.gone, ...S.bikes.filter(b => !b.sample).map(b => b.id)])] : [];
+  S = { bikes: samples(), ui: { ...ui0, ord: 1 }, dirty: [], gone }; S.ui.sel = S.bikes[0].id; KL = []; for (const k in hist) delete hist[k]; tv = { v: 'list' }; arm = '';
+  try { localStorage.removeItem(KK); } catch (e) {} window.caches?.delete('koubana-geteilt').catch(() => {});
+  local(); push(); if (busy) timer = setTimeout(push, 3000); $('le').close(); theme(); nickUI(); bkInfo(); $('mres').hidden = true; all_(); scrollTo(0, 0); msg('Die App ist leer'); nickAsk('hi');
+});
 nickUI(); if (!S.ui.hi || !S.ui.nick) setTimeout(() => { if (!$('kd').open) nickAsk(S.ui.hi ? 'ni' : 'hi'); }, 0);
 
 const ro = new ResizeObserver(() => { if (S.ui.tab === 'wir' && C.b && S.ui.ws !== 'ko') charts(); }); ro.observe($('v-wir'));
