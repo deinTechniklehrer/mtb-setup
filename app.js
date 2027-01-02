@@ -223,7 +223,7 @@ function tabs() {
   $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
 }
 function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') { const q = S.ui.sub === 'geo'; $('subs').innerHTML = [['teile', 'Anbauteile', 'tool'], ['geo', 'Geo-Daten', 'ruler']].map(([v, n, i]) => `<button type="button" data-sub="${v}" class="${q === (v === 'geo') ? 'on' : ''}" aria-pressed="${q === (v === 'geo')}">${ICON(i)}${n}</button>`).join(''); $('plist').hidden = q; $('padd').hidden = q; $('glist').hidden = !q; q ? geoView() : stock(); } if (typeof testView === 'function') testView(); }
-function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen</option><option value="*">Räder bearbeiten</option>' + (S.bikes.length > 1 && exs().length ? '<option value="-">Beispiele löschen</option>' : ''); $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
+function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen</option>' + (S.bikes.length > 1 && exs().length ? '<option value="-">Beispiele löschen</option>' : ''); $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
 let raf = 0; const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; light(); }); };
 function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs').parentNode.getBoundingClientRect().top; if (y < 0) scrollTo({ top: scrollY + y }); }
 
@@ -397,7 +397,7 @@ let drag = false; document.addEventListener('input', ev => {
   if (t.id === 'bal') { if (!drag) { mark(); drag = true; } bike().cond.bal = +t.value; baln(); touch(); soon(); }
   else if ((t.id === 'tp' || t.id === 'tfi') && t.value !== '' && t.validity.valid) { mark(); bike().cond[t.id === 'tp' ? 'temp' : 'fill'] = +t.value; touch(); soon(); }
 }); addEventListener('pointerup', () => drag = false);
-on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } if (v === '*') { e.target.value = C.b.id; mine(); return; } if (v === '-') { e.target.value = C.b.id; askEx(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
+on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } if (v === '-') { e.target.value = C.b.id; askEx(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
 on('cmp', 'change', e => { S.ui.cmp = e.target.value; local(); charts(); });
 on('take', 'click', () => { mark(); for (const p of C.P) bike().ov[p.id] = C.rec.s[p.id]; touch(); show('set'); msg('Vorschlag übernommen. Mit „Eintragen“ gilt er.'); });
 on('drop', 'click', () => { mark(); bike().ov = {}; for (const p of C.P) bike().ov[p.id] = C.ls[p.id]; touch(); light(); msg('Wieder auf dem letzten Stand'); });
