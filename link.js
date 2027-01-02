@@ -3,7 +3,8 @@
 // Maße in mm, Nullpunkt Tretlager, x nach vorn, y nach oben.
 // M Kettenstrebe oder untere Umlenkung am Rahmen, H deren anderes Ende, K Sitzstrebe an der Wippe, R Wippe am Rahmen,
 // P und Q Dämpferaugen (pb, qb: U Wippe, C Hinterbau, L unten, Z Zwischenhebel, F Rahmen), E/T/G Zusatzhebel, X Achse, fa Vorderachse.
-// hub Dämpferhub, id Umlenkrolle [x, y, r], w 1 = ein Drehpunkt auf dem Foto verdeckt, dm Dämpferlänge, wenn ein Bügel dazwischen sitzt.
+// L (nur Eingelenker mit Umlenkung) Gelenk zwischen Zugstrebe K–L und Wippe L–R–P, sp 1 = Bremse an der Kettenstrebe, hq 1 = Dämpfermaß am Foto gemessen.
+// hub Dämpferhub, id Umlenkrolle [x, y, r], w 1 = ein Drehpunkt auf dem Foto verdeckt, w 2 = ein Dämpferauge verdeckt, dm Dämpferlänge, wenn ein Bügel dazwischen sitzt.
 const LINK = (() => {
   const D = {
     slash: { M: [37.1, 164.9], H: [-429.1, 8.8], K: [-36.8, 275.4], R: [21.3, 254.8], P: [61.3, 332.1], Q: [110.1, 115.4], X: [-429.1, 8.8], hub: 65.0, fa: [785.7, 38.0], id: [12.4, 116.8, 29], w: 0 },
@@ -37,6 +38,18 @@ const LINK = (() => {
     reign: { M: [74.1, 57.7], H: [-36.4, 41.0], K: [-45.4, 246.9], R: [37.1, 218.4], P: [94.1, 262.7], Q: [74.1, 57.7], X: [-444.4, 23.4], hub: 62.5, fa: [816.7, 43.4], w: 1 },
     occam: { M: [2.7, 81.1], H: [-436.4, 37.4], K: [-78.2, 270.9], R: [17.6, 257.3], P: [-42.9, 277.2], Q: [178.0, 394.5], X: [-436.4, 37.4], hub: 55.0, fa: [832.6, 41.1], w: 0, dm: 210.0 },
     phoenix: { M: [29.3, 72.8], H: [-43.9, 66.3], R: [32.8, 173.1], K: [14.6, 208.1], P: [-10.3, 191.9], Q: [214.7, 300.9], X: [-441.8, 33], hub: 70, fa: [843, 33], w: 0, cv: 1, gz: [36, 16] },
+    yalla: { M: [-16.4, 74.7], H: [-398.0, 24.0], K: [-73.4, 235.3], R: [33.7, 229.4], P: [94.6, 277.0], Q: [47.8, 58.2], X: [-449.0, 29.6], hub: 75, fa: [851.1, 29.6], w: 0 },
+    madonnar: { M: [-20.4, 72.5], H: [-399.1, 21.9], K: [-95.0, 242.6], R: [16.6, 233.0], P: [82.1, 290.9], Q: [44.2, 91.5], X: [-449.3, 25.4], hub: 65, fa: [834.7, 25.4], hq: 1, w: 0 },
+    jibblt: { M: [-20.0, 68.5], H: [-392.6, 24.3], K: [-94.1, 239.8], R: [6.8, 229.2], P: [65.3, 282.4], Q: [37.0, 101.0], X: [-444.0, 29.3], hub: 55, fa: [784.0, 29.3], hq: 1, w: 0 },
+    coal: { M: [29.0, 67.1], K: [-106.0, 229.5], L: [-57.4, 258.0], R: [13.4, 220.0], P: [49.3, 268.9], Q: [108.3, 93.2], X: [-438.0, 2.5], hub: 55, fa: [859.0, 2.5], w: 0 },
+    glen: { M: [32.4, 64.8], K: [-92.9, 236.3], L: [-39.6, 266.9], R: [17.6, 217.4], P: [54.4, 268.2], Q: [111.4, 92.4], X: [-437.7, 15.0], hub: 55, fa: [848.3, 15.0], w: 0 },
+    tarvo: { M: [20.4, 64.5], H: [-437.1, 27.4], K: [-41.2, 280.6], R: [5.1, 217.0], P: [36.5, 275.6], Q: [112.5, 86.8], X: [-437.1, 27.4], hub: 65, fa: [830.9, 27.4], sp: 1, w: 0 },
+    asco: { M: [29.3, 67.2], H: [-429.2, 39.2], K: [-32.3, 287.6], R: [16.1, 219.9], P: [53.6, 286.6], Q: [123.4, 89.1], X: [-429.2, 39.2], hub: 55, fa: [784.8, 39.2], sp: 1, w: 2 },
+    rootmiller: { M: [0.0, 38.1], H: [-371.6, 1.9], K: [-66.9, 261.1], R: [37.2, 251.5], P: [83.9, 292.4], Q: [77.8, 86.7], X: [-440.8, 33.0], hub: 55, fa: [796.2, 33.0], hq: 1, w: 0 },
+    v10: { M: [3.5, 46.7], H: [-63.5, 4.7], K: [41.2, 200.8], R: [19.2, 317.6], P: [-51.1, 109.9], Q: [166.5, 227.5], X: [-450.0, -2.5], hub: 75, fa: [825.0, 16.5], pb: 'L', w: 1 },
+    nomad: { M: [13.0, 40.5], H: [-50.0, 6.1], K: [57.8, 211.2], R: [25.9, 317.4], P: [-20.7, 107.2], Q: [199.3, 172.7], X: [-439.9, 11.0], hub: 65, fa: [799.1, 30.0], pb: 'L', w: 2 },
+    hightower: { M: [21.1, 39.7], H: [-47.2, 7.7], K: [69.7, 216.5], R: [38.2, 331.2], P: [5.3, 119.7], Q: [232.5, 149.4], X: [-435.1, 28.2], hub: 57.5, fa: [801.9, 28.2], pb: 'L', w: 2 },
+    spectral: { M: [6.9, 64.5], H: [-380.5, 21.6], K: [-26.7, 220.8], R: [39.6, 206.7], P: [80.6, 269.6], Q: [274.3, 349.3], X: [-435.7, 33.5], hub: 55, fa: [785.3, 33.5], pb: 'C', w: 1 },
     supv5: { id: [-85, 90, 32], six: 1, A: [21.6, 198.8], B: [-6, 219.8], C: [-399.9, -4.4], D: [-54, 5.8], E: [-19, 60.4], F: [-60.7, 48.5], G: [-8.1, 178.3], P: [62.2, 231.4], Q: [58.6, -18.6], X: [-454, 2.5], hub: 75, fa: [836, 20], w: 0, cv: 1 },
     supv52: { id: [-85, 90, 32], six: 1, A: [21.6, 198.8], B: [-6, 219.8], C: [-399.9, -4.4], D: [-54, 5.8], E: [-19, 60.4], F: [-60.7, 48.5], G: [-8.1, 178.3], P: [62.2, 231.4], Q: [58.6, -18.6], X: [-442, 2.5], hub: 75, fa: [836, 20], w: 0, cv: 0, n: 1 },
   };
@@ -54,6 +67,11 @@ const LINK = (() => {
       if (s.h > g.hub + .3 || s.h < -6) break;
     } return r;
   }
+  function swing(g, st) {
+    const { M, K, L, R, P, Q, X } = g, r = []; let l = L, L0;
+    for (let i = 0; i < 400; i++) { const t = -st * i, k = rot(M, K, t); l = circ(k, R, len(K, L), len(L, R), l); if (!l) break;
+      const s = { M, K: k, L: l, R, P: rig(R, L, R, l)(P), Q, X: rot(M, X, t), a: t }, d = len(s.P, Q); L0 ??= d; s.h = L0 - d; r.push(s); if (s.h > g.hub + .3 || s.h < -6) break; } return r;
+  }
   function six(g, st) {
     const { A, B, C, D: Dd, E, F, G, P, Q, X } = g, r = []; let f = F, c = C, L0;
     for (let i = 0; i < 400; i++) { const t = -st * i, b = rot(A, B, t), gg = rot(A, G, t); f = circ(E, gg, len(E, F), len(F, G), f); if (!f) break; const d = rig(E, F, E, f)(Dd); c = circ(b, d, len(B, C), len(C, Dd), c); if (!c) break;
@@ -63,7 +81,7 @@ const LINK = (() => {
   const memo = {};
   function get(k, e) {
     const g = D[k]; if (!g) return null; if (memo[k]) return memo[k];
-    let r = g.six ? six(g, .006) : [four(g, 1, .006), four(g, -1, .006)].sort((a, b) => b[b.length - 1].X[1] - a[a.length - 1].X[1])[0];
+    let r = g.six ? six(g, .006) : g.L ? swing(g, .006) : [four(g, 1, .006), four(g, -1, .006)].sort((a, b) => b[b.length - 1].X[1] - a[a.length - 1].X[1])[0];
     const X0 = r[0].X, end = r.findIndex(s => s.h >= g.hub); if (end > 0) { const a = r[end - 1], b = r[end], t = (g.hub - a.h) / (b.h - a.h), z = {}; for (const n in a) z[n] = mix(a[n], b[n], t); r = [...r.slice(0, end), z]; }
     r.forEach((s, i) => { const p = r[Math.max(i - 1, 0)], n = r[Math.min(i + 1, r.length - 1)], da = n.a - p.a, dx = n.X[0] - p.X[0], dy = n.X[1] - p.X[1]; s.v = s.X[1] - X0[1]; s.lr = dy / (n.h - p.h); s.ic = [s.X[0] - dy / da, s.X[1] + dx / da]; });
     const fr = []; let i = 1; const tr = r[r.length - 1].v; for (let q = 0; q <= N; q++) { const v = tr * q / N; while (i < r.length - 1 && r[i].v < v) i++; const a = r[i - 1], b = r[i], t = (v - a.v) / (b.v - a.v), o = {}; for (const n in a) o[n] = mix(a[n], b[n], t); fr.push(o); }
@@ -71,7 +89,7 @@ const LINK = (() => {
     const gz = g.gz || (e === 'dh' ? [34, 14] : [32, 21]), rr = z => z * 12.7 / (2 * Math.PI), gr = g.fa[1] - 372, Xf = g.fa[0];
     const isc = (a, b, c, d) => { const x = (a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]), m = a[0] * b[1] - a[1] * b[0], n = c[0] * d[1] - c[1] * d[0]; return Math.abs(x) < 1e-6 ? null : [(m * (c[0] - d[0]) - (a[0] - b[0]) * n) / x, (m * (c[1] - d[1]) - (a[1] - b[1]) * n) / x]; };
     for (const s of fr) { const c = g.id ? [g.id[0], g.id[1]] : [0, 0], r1 = g.id ? g.id[2] : rr(gz[0]), r2 = rr(gz[1]), d = len(s.X, c), al = ang(s.X, c), be = Math.asin((r1 - r2) / d), n = [Math.cos(al + be + Math.PI / 2), Math.sin(al + be + Math.PI / 2)], a = [s.X[0] + n[0] * r2, s.X[1] + n[1] * r2], b = [c[0] + n[0] * r1, c[1] + n[1] * r1], bo = [s.X[0], gr + (s.X[1] - X0[1])], up = q => q ? (bo[1] + (q[1] - bo[1]) / (q[0] - bo[0]) * (Xf - bo[0]) - gr) / CG * 100 : null;
-      s.as = up(isc(s.X, s.ic, a, b)); s.ar = up(s.ic); s.bx = -(s.X[0] - X0[0]); s.ks = Math.hypot(...s.X) - Math.hypot(...X0); }
+      s.as = up(isc(s.X, s.ic, a, b)); s.ar = up(g.sp ? s.M : s.ic); s.bx = -(s.X[0] - X0[0]); s.ks = Math.hypot(...s.X) - Math.hypot(...X0); }
     return memo[k] = { g, fr, tr, gz, lr0: fr[0].lr, lr1: fr[N].lr, prog: (fr[0].lr - fr[N].lr) / fr[0].lr * 100 };
   }
   const at = (m, v) => { const q = Math.max(0, Math.min(N, v / m.tr * N)), i = Math.min(N - 1, Math.floor(q)), a = m.fr[i], b = m.fr[i + 1], o = {}; for (const n in a) o[n] = mix(a[n], b[n], q - i); return o; };
