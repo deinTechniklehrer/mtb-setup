@@ -496,6 +496,7 @@ function preset(k) {
   [ed.fork, ed.shock] = M.p; adjNew('f'); adjNew('r'); fields(); $('ef').value = M.p[2]; if (M.std.fw) $('er').value = M.std.fw; if (q) $('es').value = parseFloat(q[1].replace(',', '.'));
   if (!$('en').value.trim() || $('en').value === old) $('en').value = M.n.slice(0, 40); psize(); pshow(false);
 } on('new', 'click', fresh);
+on('home', 'click', () => { show('set'); scrollTo({ top: 0 }); });
 $('edit').innerHTML = ICON('edit') + 'Rad ändern'; $('mine').innerHTML = ICON('bike') + 'Räder bearbeiten'; on('mine', 'click', () => mine());
 on('edit', 'click', () => open_(bike(), false)); on('cancel', 'click', () => $('dlg').close());
 on('bf', 'submit', ev => {
