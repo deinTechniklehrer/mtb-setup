@@ -60,7 +60,7 @@ sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.'
 
 // ---------- Rückgängig ----------
 const hist = {}; let hold = null, late = false;
-const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('xd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input');
+const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('xd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input,textarea');
 const mark = () => { const b = bike(), h = hist[b.id] = hist[b.id] || [], j = JSON.stringify(b); if (h[h.length - 1] !== j) h.push(j); if (h.length > 60) h.shift(); };
 let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mt); mt = setTimeout(() => $('msg').classList.remove('on'), 2200); };
 
@@ -95,8 +95,12 @@ function summary() {
   $('tyr').innerHTML = ['r', 'f'].map(e => `<div class="bx"><h2>${ICON('tyre')}${e === 'f' ? 'Vorderrad' : 'Hinterrad'}</h2><div class="cells">${cell(by('t' + e), 'w') + cell(by('b' + e), 'w')}</div></div>`).join('');
   const pt = S.ui.tab === 'tei', lk = b.parts.filter(short_).length; 
   $('diff').textContent = pt ? S.ui.sub === 'geo' ? 'Jeder Wert lässt sich ändern' : b.parts.length ? lk ? `${lk} ${lk === 1 ? 'Teil ist' : 'Teile sind'} zu knapp` : 'Bestand reicht' : 'Noch keine Teile eingetragen' : C.last ? `Gespeichert: ${C.last.date}` : 'Änderungen speichern sich von selbst';
-  $('undo').hidden = !(hist[b.id] || []).length;
+  $('undo').hidden = $('undo2').hidden = !(hist[b.id] || []).length; $('drop').hidden = !C.last || !C.d.length;
+  $('df2').textContent = C.last ? `Gespeichert: ${C.last.date}` : 'Noch nichts geändert. Die Werte kommen aus der Tabelle. Stell ein, was an deinem Rad gerade drin ist. Jede Änderung speichert sich von selbst.';
+  $('dfl').innerHTML = C.last ? C.d.map(p => `<span>${long(p)} ${val(p, C.ls[p.id])} → <b>${val(p, s[p.id])}</b></span>`).join('') : ''; draft();
 }
+// Notiz und Strecke: ein Entwurf je Rad, in „Einstellen“ und „Heute“ derselbe
+const draft = () => { const d = S.ui.dr?.[C.b.id] || {}; for (const e of document.querySelectorAll('[data-dr]')) if (e !== document.activeElement && e.value !== (d[e.dataset.dr] || '')) e.value = d[e.dataset.dr] || ''; };
 function drawBike() {
   const [fd, sd] = E.look(C.b), bt = BIKE.of(C.b.geo?.m, C.b.type), k = [bt, fd, sd].join(), v = $('bike'); if (v.dataset.k === k) return; v.dataset.k = k;
   const g = BIKE.geo[bt], B = g.box, lead = (p, [x, y], e = B[1] - 20) => `<path d="M${p[0]} ${p[1]}L${x} ${y}V${e}" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" opacity=".85" fill="none"/><circle cx="${p[0]}" cy="${p[1]}" r="13" fill="#fff" stroke="#2a3336" stroke-width="5"/>`;
@@ -213,7 +217,7 @@ function logs() {
     const ft = fits(b, x), prev = ft && b.saves.slice(i + 1).find(y => fits(b, y)), a = ft && full(x.s, P, B), q = prev && full(prev.s, P, B), d = prev ? diff(P, q, a) : [];
     const tags = !ft ? '<span>andere Gabel oder anderer Dämpfer</span>' : prev ? d.map(p => `<span>${long(p)} ${val(p, q[p.id])} → <b>${val(p, a[p.id])}</b></span>`).join('') || '<span>unverändert</span>' : P.filter(p => !p.opts || a[p.id]).map(p => `<span>${long(p)} <b>${val(p, a[p.id])}</b></span>`).join('');
     const nt = [...dayT(x), ...['f', 'r'].flatMap(e => [x.cond?.['s' + e] && `Sag ${SE[e]} ${sagT(e, x.cond['s' + e])}${Math.abs(x.cond['s' + e].v - x.s[e + 'p']) > .05 ? ' bei ' + num(x.cond['s' + e].v) : ''}`, x.cond?.['d' + e] && `Durchschlag ${e === 'f' ? 'vorn' : 'hinten'} ${DN[x.cond['d' + e]]}`])].filter(Boolean), XU = E.FORKS[x.fork] && E.SHOCKS[x.shock] && E.units({ ...x, adj: {} });
-    return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3>${XU ? `<p class="s">${esc(XU.f.n)}, ${esc(XU.r.n)}</p>` : ''}${nt.length ? `<div class="tags" style="margin-bottom:4px">${nt.map(q => `<span><b>${q}</b></span>`).join('')}</div>` : ''}<div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).map((h, i) => [ts(b.saves[i]), h]);
+    return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3>${XU ? `<p class="s">${esc(XU.f.n)}, ${esc(XU.r.n)}</p>` : ''}${nt.length ? `<div class="tags" style="margin-bottom:4px">${nt.map(q => `<span><b>${q}</b></span>`).join('')}</div>` : ''}${x.note ? `<p class="nz">${esc(x.note)}</p>` : ''}<div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).map((h, i) => [ts(b.saves[i]), h]);
   $('saves').innerHTML = sv_.length + ev_.length ? [...sv_, ...ev_].sort((x, y) => y[0] - x[0]).map(x => x[1]).join('') : '<p>Noch kein Eintrag. Sobald du etwas änderst, steht es hier mit Datum.</p>';
   $('unitnote').innerHTML = [f, r].map(u => `<b>${esc(u.n)}:</b> ${{ h: 'Tabelle des Herstellers.', r: 'Tabelle eines Radherstellers.', m: 'Kein Tabellenwert des Herstellers.' }[u.q]} ${esc(u.note || '')} Klickzahlen: ${{ h: 'vom Hersteller', r: 'aus der Tabelle eines Radherstellers', t: 'aus einem Test oder nachgezählt', m: 'ungeprüft, zähl bitte nach' }[u.cq || 'm']}.`).join('<br>') + (r.coil ? '<br>Die Federhärte hinten ist aus Gewicht, Federweg, Hub und Ziel-Sag gerechnet.' : '');
   $('src').innerHTML = [...new Set([...f.src, ...r.src, 'com'])].map(k => `<li><a href="${E.SRC[k][1]}">${esc(E.SRC[k][0])}</a></li>`).join('');
@@ -221,7 +225,7 @@ function logs() {
 
 function tabs() {
   const t = S.ui.tab, miss = bike().parts.some(short_); $('tabs').innerHTML = [['set', 'Einstellen', 'dial'], ['heu', 'Heute', 'day'], ['tst', 'Test', 'watch'], ['wir', 'Wirkung', 'curve'], ['tei', 'Rad-Daten', 'box'], ['log', 'Verlauf', 'log']].map(([v, n, i]) => `<button type="button" data-tab="${v}" class="${v === t ? 'on' : ''}" aria-pressed="${v === t}">${ICON(i)}${n}${v === 'tei' && miss ? '<span class="dot" title="Bestand zu klein"></span>' : ''}</button>`).join('');
-  $('dl').hidden = t === 'tst'; for (const k of ['set', 'heu', 'tst', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
+  $('dl').hidden = t === 'tst' || t === 'set'; for (const k of ['set', 'heu', 'tst', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
   $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
 }
 function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') { const q = S.ui.sub === 'geo'; $('subs').innerHTML = [['teile', 'Anbauteile', 'tool'], ['geo', 'Geo-Daten', 'ruler']].map(([v, n, i]) => `<button type="button" data-sub="${v}" class="${q === (v === 'geo') ? 'on' : ''}" aria-pressed="${q === (v === 'geo')}">${ICON(i)}${n}</button>`).join(''); $('plist').hidden = q; $('padd').hidden = q; $('glist').hidden = !q; q ? geoView() : stock(); } if (typeof testView === 'function') testView(); }
@@ -402,10 +406,11 @@ let drag = false; document.addEventListener('input', ev => {
 }); addEventListener('pointerup', () => drag = false);
 on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } if (v === '-') { e.target.value = C.b.id; askEx(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
 on('cmp', 'change', e => { S.ui.cmp = e.target.value; local(); charts(); });
-on('take', 'click', () => { mark(); const b = bike(), d = diff(C.P, C.rf, C.rec.s), v = {}; for (const p of d) v[p.id] = C.rec.s[p.id]; Object.assign(b.ov, v); calc(); book(note(), 1); show('set'); msg('Vorschlag übernommen und gespeichert'); });
-const note = () => { const v = $('sn').value.trim(); $('sn').value = ''; return v; };
+on('take', 'click', () => { mark(); const b = bike(), d = diff(C.P, C.rf, C.rec.s), v = {}; for (const p of d) v[p.id] = C.rec.s[p.id]; Object.assign(b.ov, v); calc(); book('', 1); show('set'); msg('Vorschlag übernommen und gespeichert'); });
+on('undo2', 'click', () => $('undo').click()); on('drop', 'click', () => { mark(); bike().ov = { ...C.ls }; touch(); light(); msg('Wieder auf dem Stand davor'); });
 on('undo', 'click', () => { const b = bike(), h = hist[b.id]; if (!h?.length) return; S.bikes[S.bikes.indexOf(b)] = { ...JSON.parse(h.pop()), plans: b.plans, tests: b.tests }; touch(); all_(); });
-on('sf', 'submit', ev => { ev.preventDefault(); $('sn').blur(); calc(); mark(); book(note()); msg('Mit Datum im Verlauf eingetragen'); });
+for (const f of ['sf', 'sf2']) on(f, 'submit', ev => { ev.preventDefault(); document.activeElement?.blur(); const d = S.ui.dr?.[bike().id] || {}; if (S.ui.dr) delete S.ui.dr[bike().id]; calc(); mark(); book((d.t || '').trim(), 0, (d.n || '').trim(), f === 'sf'); msg('Mit Datum im Verlauf eingetragen'); });
+document.addEventListener('input', ev => { const k = ev.target.dataset?.dr; if (!k) return; S.ui.dr = S.ui.dr || {}; (S.ui.dr[bike().id] = S.ui.dr[bike().id] || {})[k] = ev.target.value; local(); draft(); });
 // Jede Änderung landet von selbst mit Datum im Verlauf. Was innerhalb einer halben Stunde dazukommt, gehört zum selben Eintrag.
 const WIN = 18e5, when = t => { const d = new Date(t); return { t: +d, date: d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' }; };
 const entry = (b, s, cond, t) => ({ id: uid(), ...when(t), s, cond, fork: b.fork, shock: b.shock, ...(b.fn && { fn: b.fn }), ...(b.rn && { rn: b.rn }) });
@@ -421,13 +426,13 @@ function cmark() {
   mark(); const b = bike(), c = b.cond, x = b.saves.find(q => fits(b, q)); if (x?.auto !== 1) return; const k = x.cond || cond0();
   if (!c.sym.length && !+c.bal && !c.sf && !c.sr && !c.df && !c.dr && ['grip', 'wetter', 'tempo', 'temp'].every(g => c[g] === k[g]) && same([...c.terr].sort(), [...(k.terr || [])].sort())) x.auto = 2;
 }
-function book(name, tk) {
+function book(name, tk, text, tag) {
   const b = bike(), s = {}, now = Date.now(), c = b.cond; for (const p of C.P) s[p.id] = C.s[p.id];
   const cond = copyOf(c), day = { sym: cond.sym, bal: +cond.bal || 0 }; cond.sym = []; cond.bal = 0; Object.assign(c, { sym: [], bal: 0, sf: null, sr: null, df: 0, dr: 0 }); b.ov = { ...s };
   let x = b.saves[0]; const add = x && fits(b, x) && (x.auto === 1 || x.tk) && now - x.t < WIN; // gehört zur eben gespeicherten Änderung
   if (add) { const o = x.cond || {}; for (const k of ['sf', 'sr', 'df', 'dr']) cond[k] = cond[k] || o[k] || (k[0] === 's' ? null : 0); if (x.day) { day.sym = [...new Set([...x.day.sym, ...day.sym])]; day.bal = day.bal || x.day.bal; } Object.assign(x, { s, cond }, when(now)); }
   else b.saves.unshift(x = entry(b, s, cond, now));
-  x.name = name || (tk ? 'Vorschlag übernommen' : x.tk ? x.name : 'Tageseintrag'); x.day = day; delete x.auto; if (tk) x.tk = 1; else delete x.tk;
+  x.name = name || (tk ? 'Vorschlag übernommen' : x.tk ? x.name : tag ? 'Tageseintrag' : 'Setup eingetragen'); if (text) x.note = text; if (tk || tag || x.day || day.sym.length || day.bal) x.day = day; delete x.auto; if (tk) x.tk = 1; else delete x.tk;
   touch(); conds(); light();
 }
 on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', E.units(b)[e].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); const m = C.sg[e]; t.push(m ? `Sag gemessen: ${sagT(e, m)}` : `Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
