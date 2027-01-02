@@ -4,4 +4,6 @@ Web-App zum Einstellen und Protokollieren von Gabel und Dämpfer. Läuft ohne Ne
 
 [Impressum](impressum.html), [Datenschutz](datenschutz.html)
 
-Schrift: Archivo, SIL Open Font License 1.1 (OFL.txt).
+© 2027 Daniel Beyrodt. Alle Rechte vorbehalten. Keine Lizenz zur Nutzung, Veränderung oder Weitergabe.
+
+Ausgenommen ist die Schrift: Archivo, SIL Open Font License 1.1 (OFL.txt).

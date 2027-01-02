@@ -60,7 +60,7 @@ sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.'
 
 // ---------- Rückgängig ----------
 const hist = {}; let hold = null, late = false;
-const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('xd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input,textarea');
+const busyUI = () => hold || $('dlg').open || $('mb').open || $('cd').open || $('xd').open || $('ni').open || $('kd').open || $('pd').open || $('hi').open || document.activeElement?.matches('input,textarea');
 const mark = () => { const b = bike(), h = hist[b.id] = hist[b.id] || [], j = JSON.stringify(b); if (h[h.length - 1] !== j) h.push(j); if (h.length > 60) h.shift(); };
 let mt = 0; const msg = t => { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mt); mt = setTimeout(() => $('msg').classList.remove('on'), 2200); };
 
@@ -224,11 +224,11 @@ function logs() {
 }
 
 function tabs() {
-  const t = S.ui.tab, miss = bike().parts.some(short_); $('tabs').innerHTML = [['set', 'Einstellen', 'dial'], ['heu', 'Heute', 'day'], ['tst', 'Test', 'watch'], ['wir', 'Wirkung', 'curve'], ['tei', 'Rad-Daten', 'box'], ['log', 'Verlauf', 'log']].map(([v, n, i]) => `<button type="button" data-tab="${v}" class="${v === t ? 'on' : ''}" aria-pressed="${v === t}">${ICON(i)}${n}${v === 'tei' && miss ? '<span class="dot" title="Bestand zu klein"></span>' : ''}</button>`).join('');
+  const t = S.ui.tab, miss = bike().parts.some(short_); $('tabs').innerHTML = [['set', 'Einstellen', 'dial'], ['heu', 'Heute', 'day'], ['tst', 'Test', 'watch'], ['wir', 'Vergleich', 'curve'], ['tei', 'Rad-Daten', 'box'], ['log', 'Verlauf', 'log']].map(([v, n, i]) => `<button type="button" data-tab="${v}" class="${v === t ? 'on' : ''}" aria-pressed="${v === t}">${ICON(i)}${n}${v === 'tei' && miss ? '<span class="dot" title="Bestand zu klein"></span>' : ''}</button>`).join('');
   $('dl').hidden = t === 'tst' || t === 'set'; for (const k of ['set', 'heu', 'tst', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
   $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
 }
-function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') { const q = S.ui.sub === 'geo'; $('subs').innerHTML = [['teile', 'Anbauteile', 'tool'], ['geo', 'Geo-Daten', 'ruler']].map(([v, n, i]) => `<button type="button" data-sub="${v}" class="${q === (v === 'geo') ? 'on' : ''}" aria-pressed="${q === (v === 'geo')}">${ICON(i)}${n}</button>`).join(''); $('plist').hidden = q; $('padd').hidden = q; $('glist').hidden = !q; q ? geoView() : stock(); } if (typeof testView === 'function') testView(); }
+function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') wview(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') { const q = S.ui.sub === 'geo'; $('subs').innerHTML = [['teile', 'Anbauteile', 'tool'], ['geo', 'Geo-Daten', 'ruler']].map(([v, n, i]) => `<button type="button" data-sub="${v}" class="${q === (v === 'geo') ? 'on' : ''}" aria-pressed="${q === (v === 'geo')}">${ICON(i)}${n}</button>`).join(''); $('plist').hidden = q; $('padd').hidden = q; $('glist').hidden = !q; q ? geoView() : stock(); } if (typeof testView === 'function') testView(); }
 function all_() { late = false; calc(); S.ui.sel = C.b.id; $('bikes').innerHTML = S.bikes.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') + '<option value="+">Neues Rad anlegen</option>' + (S.bikes.length > 1 && exs().length ? '<option value="-">Beispiele löschen</option>' : ''); $('bikes').value = C.b.id; drawBike(); tabs(); panels(); conds(); light(); }
 let raf = 0; const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; light(); }); };
 function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs').parentNode.getBoundingClientRect().top; if (y < 0) scrollTo({ top: scrollY + y }); }
@@ -237,7 +237,7 @@ function show(tab) { S.ui.tab = tab; local(); tabs(); light(); const y = $('tabs
 const bkInfo = () => { const t = S.ui.bk; $('bkd').textContent = t ? 'Zuletzt gesichert: ' + new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr' : 'Noch nicht als Datei gesichert.'; };
 $('exp').addEventListener('click', async () => {
   const bikes = S.bikes.filter(b => !b.sample); if (!bikes.length) { msg('Noch nichts zu sichern. Leg erst ein Rad an oder trag etwas ein.'); return; }
-  const d = new Date(), z = n => String(n).padStart(2, '0'), names = bikes.map(b => b.name), nice = s => s.replace(/[äöüÄÖÜß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]).normalize('NFD').replace(/[^a-zA-Z0-9\u0300-\u036f]+/g, '-').replace(/[\u0300-\u036f]/g, '').replace(/^-+|-+$/g, '').slice(0, 30) || 'Rad', name = `koubana-klicks_${names.slice(0, 3).map(nice).join('_')}${names.length > 3 ? '_und-' + (names.length - 3) + '-weitere' : ''}_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.${window.claude ? 'json' : 'klicks'}`, blob = new Blob([JSON.stringify({ app: 'fahrwerk-setup', v: 1, date: d.toISOString(), raeder: names, bikes }, null, 1)], { type: window.claude ? 'application/json' : 'application/octet-stream' });
+  const d = new Date(), z = n => String(n).padStart(2, '0'), names = bikes.map(b => b.name), nice = s => s.replace(/[äöüÄÖÜß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]).normalize('NFD').replace(/[^a-zA-Z0-9\u0300-\u036f]+/g, '-').replace(/[\u0300-\u036f]/g, '').replace(/^-+|-+$/g, '').slice(0, 30) || 'Rad', name = `koubana-klicks_${S.ui.nick ? nice(S.ui.nick) + '_' : ''}${names.slice(0, 3).map(nice).join('_')}${names.length > 3 ? '_und-' + (names.length - 3) + '-weitere' : ''}_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.${window.claude ? 'json' : 'klicks'}`, blob = new Blob([JSON.stringify({ app: 'fahrwerk-setup', v: 1, date: d.toISOString(), ...(S.ui.nick && { nick: S.ui.nick }), raeder: names, bikes }, null, 1)], { type: window.claude ? 'application/json' : 'application/octet-stream' });
   try {
     if (window.claude?.use) { const dl = await claude.use('downloads'); if (!dl) throw 0; await dl.save({ filename: name, data: blob }); }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -259,10 +259,17 @@ function merge(a, b) { // a = hier, b = aus der Datei
   for (const k of ['plans', 'tests']) { const m = new Map(); for (const x of [...a[k], ...b[k]]) if (!m.has(x.id) || (x.upd || 0) > (m.get(x.id).upd || 0)) m.set(x.id, x); o[k] = copyOf([...m.values()]).sort((x, y) => (y.t0 || y.upd || 0) - (x.t0 || x.upd || 0)); } // laufende und gefahrene Tests: jüngster Stand gilt
   return o;
 }
+const readF = async f => { try { const j = JSON.parse(await f.text()); if (j.app === 'fahrwerk-setup' && Array.isArray(j.bikes)) { const l = j.bikes.filter(ok).map(norm); if (l.length) return { nick: typeof j.nick === 'string' ? j.nick.trim().slice(0, 24) : '', date: +new Date(j.date) || 0, bikes: l, file: f.name }; } } catch (e) {} return null; };
+const askK = n => new Promise(r => { $('kdt').textContent = n.length === 1 ? `Datei von ${n[0]}` : `Dateien von ${n.join(', ')}`; let a = ''; const c = ev => { const t = ev.target.closest('[data-kd]'); if (t) { a = t.dataset.kd; $('kd').close(); } }; $('kd').addEventListener('click', c); $('kd').addEventListener('close', () => { $('kd').removeEventListener('click', c); r(a); }, { once: true }); $('kd').showModal(); });
 async function take(fl) {
-  if (!fl.length) return; let good = 0, neu = 0, akt = new Set(), ein = 0; const bad = [], first = {};
+  if (!fl.length) return;
+  { // Datei mit anderem Nicknamen: erst fragen, sonst landen fremde Räder in der eigenen Liste
+    const q = await Promise.all(fl.map(readF)), fr = q.map(x => !!x?.nick && low(x.nick) !== low(S.ui.nick));
+    if (fr.some(Boolean)) { const a = await askK([...new Set(q.filter((x, i) => fr[i]).map(x => x.nick))]); if (a === 'v') kadd(q.filter((x, i) => fr[i])); if (a !== 'z') fl = fl.filter((x, i) => !fr[i]); if (!fl.length) return a === 'v' ? 'v' : ''; }
+  }
+  let good = 0, neu = 0, akt = new Set(), ein = 0; const bad = [], first = {};
   for (const f of fl) {
-    let l = []; try { const j = JSON.parse(await f.text()); if (j.app === 'fahrwerk-setup' && Array.isArray(j.bikes)) l = j.bikes.filter(ok).map(norm); } catch (e) {}
+    const l = (await readF(f))?.bikes || [];
     if (!l.length) { bad.push(f.name); continue; } good++;
     for (const b of l) {
       let i = S.bikes.findIndex(x => ids(x).some(q => ids(b).includes(q))); if (i < 0) i = S.bikes.findIndex(x => !x.sample && x.type === b.type && low(x.name) === low(b.name));
@@ -277,7 +284,7 @@ async function take(fl) {
 }
 $('impf').addEventListener('change', ev => { const fl = [...ev.target.files]; ev.target.value = ''; take(fl); });
 // Web-App: Doppelklick am PC (file_handlers) und „Teilen“ auf Android (share_target, sw.js legt die Dateien ab)
-async function taken(fl) { if (!fl.length) return; document.querySelector('[data-tab=log]').click(); await take(fl); if ($('hi').open) $('hi').close(); $('mres').scrollIntoView({ block: 'center' }); }
+async function taken(fl) { if (!fl.length) return; document.querySelector('[data-tab=log]').click(); const a = await take(fl); if ($('hi').open) $('hi').close(); if (a !== 'v') $('mres').scrollIntoView({ block: 'center' }); }
 if (!window.claude && 'launchQueue' in window) launchQueue.setConsumer(async p => { const fl = []; for (const h of p.files || []) { try { fl.push(await h.getFile()); } catch (e) {} } taken(fl); });
 if (!window.claude && new URLSearchParams(location.search).has('geteilt')) (async () => {
   history.replaceState(null, '', location.pathname); const c = await caches.open('koubana-geteilt'), fl = [];
@@ -285,6 +292,55 @@ if (!window.claude && new URLSearchParams(location.search).has('geteilt')) (asyn
   taken(fl);
 })().catch(() => {});
 bkInfo();
+
+// ---------- Vergleich mit Kollegen ----------
+// Fremde Räder liegen getrennt von den eigenen und werden nie in die Sicherung geschrieben
+const KK = 'koubana-kollegen-v1'; let KL = []; try { KL = (JSON.parse(localStorage.getItem(KK)) || []).map(x => ({ ...x, bikes: x.bikes.filter(ok).map(norm) })).filter(x => x.bikes.length); } catch (e) { KL = []; }
+const ksave = () => { try { localStorage.setItem(KK, JSON.stringify(KL)); } catch (e) { msg('Der Speicher im Browser ist voll'); } };
+function kadd(q) {
+  for (const x of q) { const k = x.nick ? low(x.nick) || x.nick : 'datei ' + x.file, n = { k, nick: x.nick || 'Ohne Nickname', date: x.date, bikes: x.bikes.map(b => ({ ...b, saves: b.saves.slice(0, 10), parts: [], plans: [], tests: [] })) }; KL = [n, ...KL.filter(y => y.k !== k)]; }
+  const f = KL[0], m = f.bikes.find(b => b.type === bike().type) || f.bikes[0]; S.ui.kb = f.k + '|' + m.id; S.ui.ws = 'ko'; local(); ksave(); show('wir'); msg(q.length === 1 ? `Räder von ${f.nick} geladen` : `${q.length} Dateien geladen`);
+}
+const kget = v => { const i = String(v || '').lastIndexOf('|'), f = KL.find(x => x.k === String(v).slice(0, i)), b = f?.bikes.find(x => x.id === String(v).slice(i + 1)); return b && { f, b }; };
+function kset(b) {
+  const P = E.params(b), B = E.base(b); if (S.ui.ty === 'psi') for (const p of P) if (p.u === 'bar') { p.u = 'psi'; p.psi = 1; p.st = 1; }
+  const s = full(b.ov, P, B), cal = { ...b.cal }, sg = {}; for (const e of ['f', 'r']) { const m = sg[e] = b.cond['s' + e] || b.saves.find(x => fits(b, x) && x.cond?.['s' + e])?.cond['s' + e]; if (m?.mm > 0 && m.v > 0) { cal[e + 'v'] = m.v; cal[e + 'mm'] = m.mm; } }
+  const q = E.sag(b, { ...E.base({ ...b, cal }), s: B.s }, s); return { b, P, s, U: E.units(b), sag: { f: sg.f ? sg.f.mm / b.f : q.f, r: sg.r ? sg.r.mm / b.stroke : q.r }, sg };
+}
+const kgeo = (b, k) => { const g = b.geo, o = g.val[k] != null, v = o ? g.val[k] : gtpl(g, k); return typeof v === 'number' ? v + (['reach', 'ott', 'rs', 'fc'].includes(k) ? g.rs || 0 : 0) + (k === 'rs' && GEO[g.m]?.ka && !o ? g.k || 0 : 0) : v; };
+function kview() {
+  const cur = kget(S.ui.kb) || (KL[0] && { f: KL[0], b: KL[0].bikes[0] }), me = S.ui.nick || 'Du';
+  const load = `<button type="button" class="${KL.length ? '' : 'pri'}" data-kl="auf">Datei vom Kollegen laden</button>`;
+  if (!cur) { $('kv').innerHTML = `<div class="head"><h1>Mit Kollegen</h1></div><div class="wb"><p style="margin:0 0 12px">Vergleich dein Rad mit dem Rad eines Kollegen. Er tippt in seiner App unter „Verlauf“ auf „Datei sichern“ und schickt dir die Datei. Deine eigenen Räder bleiben, wie sie sind.</p>${load}</div>`; return; }
+  const A = kset(bike()), K = kset(cur.b), rows = [], nur = !!S.ui.kn; let sec = null;
+  const S_ = (t, i) => rows.push(sec = { t, i, l: [] }), R = (n, a, b, x = {}) => { if (a == null && b == null) return; const ne = x.ne ?? a !== b; if (nur && !ne) return; const c = v => v == null || v === '' ? '–' : v, t = x.t ? ' class="t"' : ''; sec.l.push(`<div class="kr ${ne ? 'ne' : ''}"><b${t}>${c(a)}</b><span>${n}${x.d ? `<i>${x.d}</i>` : ''}</span><b${t}>${c(b)}</b>${x.bar || ''}</div>`); };
+  const mod = b => b.geo.m && GEO[b.geo.m] ? esc(`${GEO[b.geo.m].n}${b.geo.s ? ', ' + b.geo.s : ''}`) : null, un = (v, u) => v == null ? null : `${v} <small>${u}</small>`;
+  S_('Rad', 'bike'); R('Typ', TN(A.b), TN(K.b), { t: 1 }); R('Rahmen', mod(A.b), mod(K.b), { t: 1 }); R('Fahrer', un(num(A.b.rider), 'kg'), un(num(K.b.rider), 'kg')); R('Federweg vorn', un(num(A.b.f), 'mm'), un(num(K.b.f), 'mm')); R('Federweg hinten', un(num(A.b.r), 'mm'), un(num(K.b.r), 'mm')); R('Dämpferhub', un(num(A.b.stroke, A.b.stroke % 1 ? 1 : 0), 'mm'), un(num(K.b.stroke, K.b.stroke % 1 ? 1 : 0), 'mm'));
+  const same_ = {}, row = id => { const p = A.P.find(x => x.id === id), q = K.P.find(x => x.id === id); if (!p && !q) return; const z = p || q, w = (x, o) => x && (x.opts ? o.s[id] ? x.opts[o.s[id]] : null : x.click ? `${val(x, o.s[id])} <small>von ${x.max}</small>` : un(val(x, o.s[id]), x.u)), a = w(p, A), b = w(q, K);
+    const gl = p && q && p.u === q.u && p.max === q.max, df = gl && p.click && same_[p.e] ? Math.abs(A.s[id] - K.s[id]) : 0, pos = (x, o) => x ? (1 - (o.s[id] - x.min) / (x.max - x.min || 1)) * 100 : 0;
+    R(z.click ? z.one ? z.id[1] === 'r' ? 'Zugstufe' : 'Druckstufe' : { l: 'Druckstufe Low', h: 'Druckstufe High', r: 'Zugstufe Low', R: 'Zugstufe High' }[id[1]] : z.w ? z.opts ? 'Bremsbelag' : 'Reifendruck' : z.n, a, b, { t: z.opts, ne: a !== b, d: df ? `${num(df)} ${df === 1 ? 'Klick' : 'Klicks'} Unterschied` : '', bar: z.click ? `<div class="kb" aria-hidden="true"><em>auf</em>${q ? `<u class="h" style="left:${pos(q, K)}%"></u>` : ''}${p ? `<u style="left:${pos(p, A)}%;${q && Math.abs(pos(p, A) - pos(q, K)) < 1 ? 'width:6px;height:6px;top:5px;margin-left:-3px' : ''}"></u>` : ''}<em>zu</em></div>` : '' }); };
+  for (const e of ['f', 'r']) { S_(SE[e], e === 'f' ? 'fork' : 'shock'); same_[e] = A.b[e === 'f' ? 'fork' : 'shock'] === K.b[e === 'f' ? 'fork' : 'shock'] && okn(A.b[e + 'n'], K.b[e + 'n']); R('Modell', esc(A.U[e].n), esc(K.U[e].n), { t: 1 }); for (const k of [e + 'p', ...(e === 'f' ? ['fr2'] : []), e + 't', e + 'h', e + 'l', e + 'R', e + 'r']) row(k); const sg = o => `${num(o.sag[e] * 100)} <small>% ${o.sg[e] ? 'gemessen' : 'gerechnet'}</small>`; R('Sag', sg(A), sg(K), { ne: Math.round(A.sag[e] * 100) !== Math.round(K.sag[e] * 100) }); }
+  S_('Vorderrad', 'tyre'); row('tf'); row('bf'); S_('Hinterrad', 'tyre'); row('tr'); row('br');
+  S_('Geo-Daten', 'ruler'); for (const [k, n, u] of GF) { const f = b => { const v = kgeo(b, k); return v == null ? null : un(gnum(v), u); }; R(n, f(A.b), f(K.b)); }
+  const hint = [!(same_.f && same_.r) && 'Verschiedene Gabeln oder Dämpfer: Die Klicks lassen sich dort nicht direkt übertragen, die Punkte zeigen nur die Lage zwischen auf und zu.', Math.abs(A.b.rider - K.b.rider) > 3 && 'Ihr wiegt unterschiedlich viel. Druck und Federhärte passen deshalb nicht eins zu eins.'].filter(Boolean);
+  $('kv').innerHTML = `<div class="head"><h1>Mit Kollegen</h1></div><div class="kw"><label>${esc(me)}<select class="f" id="ka">${S.bikes.map(b => `<option value="${esc(b.id)}" ${b === A.b ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label><label>${esc(cur.f.nick)}<select class="f" id="kb">${KL.map(f => `<optgroup label="${esc(f.nick)}">${f.bikes.map(b => `<option value="${esc(f.k + '|' + b.id)}" ${b === cur.b ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`
+    + `<p class="s" style="margin:0 0 8px">${cur.f.date ? `Stand der Datei: ${new Date(cur.f.date).toLocaleDateString('de-DE')}. ` : ''}Voller Punkt: ${esc(me)}, Ring: ${esc(cur.f.nick)}.</p>` + hint.map(h => `<p class="s" style="margin:0 0 8px">${h}</p>`).join('') + `<div class="row"><button type="button" data-kl="nur" class="${nur ? 'on' : ''}" aria-pressed="${nur}">Nur Unterschiede</button></div>`
+    + (rows.filter(x => x.l.length).map(x => `<div class="sv kg"><h2>${ICON(x.i)}${x.t}</h2>${x.l.join('')}</div>`).join('') || '<p style="margin-top:14px">Keine Unterschiede.</p>') + `<div class="row" style="margin-top:14px">${load}<button type="button" data-kl="weg">${esc(cur.f.nick)} entfernen</button></div>`;
+}
+function wview() {
+  const q = S.ui.ws === 'ko'; $('wsub').innerHTML = [['wi', 'Wirkung', 'curve'], ['ko', 'Mit Kollegen', 'bike']].map(([v, n, i]) => `<button type="button" data-ws="${v}" class="${q === (v === 'ko') ? 'on' : ''}" aria-pressed="${q === (v === 'ko')}">${ICON(i)}${n}</button>`).join(''); $('kv').hidden = !q; $('wk').hidden = q; q ? kview() : charts();
+}
+$('v-wir').addEventListener('click', ev => {
+  const t = ev.target.closest('button'), d = t?.dataset; if (!d) return;
+  if (d.ws) { S.ui.ws = d.ws; local(); wview(); document.querySelector(`[data-ws=${d.ws}]`).focus({ preventScroll: true }); }
+  else if (d.kl === 'auf') $('kf').click();
+  else if (d.kl === 'nur') { S.ui.kn = !S.ui.kn; local(); kview(); document.querySelector('[data-kl=nur]').focus({ preventScroll: true }); }
+  else if (d.kl === 'weg') { const c = kget(S.ui.kb) || { f: KL[0] }; KL = KL.filter(x => x !== c.f); delete S.ui.kb; local(); ksave(); kview(); msg(`${c.f.nick} entfernt. Deine Räder sind unverändert.`); }
+});
+$('v-wir').addEventListener('change', ev => {
+  const t = ev.target; if (t.id === 'kb') { S.ui.kb = t.value; local(); kview(); $('kb').focus({ preventScroll: true }); } else if (t.id === 'ka') { S.ui.sel = t.value; S.ui.cmp = 'last'; sel = ''; local(); all_(); $('ka').focus({ preventScroll: true }); }
+  else if (t.id === 'kf') { const fl = [...t.files]; t.value = ''; Promise.all(fl.map(readF)).then(q => { const g = q.filter(Boolean); if (g.length) kadd(g); else msg('In der Datei stecken keine Räder aus Koubana Klicks'); }); }
+});
 
 // ---------- Teile und Lager ----------
 // Lagersatz laut Commencal, Artikel W24BEARKITSUPDHV5: Bezeichnung, innen, außen, Breite, Anzahl, Stelle
@@ -383,7 +439,7 @@ document.addEventListener('click', ev => {
     touch(); soon();
   }
   else if (d.load) { const x = b.saves.find(q => q.id === d.load); mark(); b.ov = { ...x.s }; touch(); show('set'); msg('Werte eingestellt und gespeichert'); }
-  else if (d.cmp) { S.ui.cmp = d.cmp; show('wir'); }
+  else if (d.cmp) { S.ui.cmp = d.cmp; S.ui.ws = 'wi'; show('wir'); }
   else if (d.rm) { // der neueste Eintrag ist das aktuelle Setup: ohne ihn gelten wieder die Werte davor
     mark(); const top = d.rm === C.last?.id; if (top) b.ov = C.prev ? { ...C.prev.s } : {}; b.saves = b.saves.filter(q => q.id !== d.rm); touch(); light(); msg(top ? `Gelöscht. Es gelten wieder die ${C.last ? 'Werte davor' : 'Startwerte'}.` : 'Gelöscht. „Rückgängig“ holt den Eintrag wieder.'); }
 });
@@ -592,11 +648,14 @@ theme();
 // ---------- Hinweis beim ersten Start ----------
 document.querySelectorAll('.hi').forEach(x => x.insertAdjacentHTML('afterbegin', ICON(x.dataset.ic)));
 if (window.claude?.use) $('hid').innerHTML = '<b>Deine Daten liegen in deinem Claude-Konto</b> und im Browser. Unter „Verlauf“ kannst du alles als Datei sichern.';
-$('hib').addEventListener('click', () => $('hi').showModal());
-$('hi').addEventListener('close', () => { S.ui.hi = 1; local(); if (late) all_(); });
-if (!S.ui.hi) setTimeout(() => $('hi').showModal(), 0);
+const nickUI = () => $('nib').textContent = S.ui.nick ? `Nickname: ${S.ui.nick}` : 'Nickname eintragen', nickSet = v => { v = v.trim().slice(0, 24); if (v) { S.ui.nick = v; local(); nickUI(); if (S.ui.tab === 'wir') wview(); } };
+const nickAsk = d => { $(d === 'hi' ? 'hin' : 'nin').value = S.ui.nick || ''; $(d).showModal(); };
+for (const [d, i] of [['hi', 'hin'], ['ni', 'nin']]) { $(d).querySelector('form').addEventListener('submit', ev => { if (!$(i).value.trim()) { ev.preventDefault(); $(i).value = ''; $(i).reportValidity(); } else nickSet($(i).value); }); }
+$('hib').addEventListener('click', () => nickAsk('hi')); $('nib').addEventListener('click', () => nickAsk('ni')); $('nix').addEventListener('click', () => $('ni').close());
+$('hi').addEventListener('close', () => { S.ui.hi = 1; local(); if (late) all_(); }); $('ni').addEventListener('close', () => { if (late) all_(); });
+nickUI(); if (!S.ui.hi || !S.ui.nick) setTimeout(() => { if (!$('kd').open) nickAsk(S.ui.hi ? 'ni' : 'hi'); }, 0);
 
-const ro = new ResizeObserver(() => { if (S.ui.tab === 'wir' && C.b) charts(); }); ro.observe($('v-wir'));
+const ro = new ResizeObserver(() => { if (S.ui.tab === 'wir' && C.b && S.ui.ws !== 'ko') charts(); }); ro.observe($('v-wir'));
 
 // ---------- Testmodus: Test vorbereiten, Lap für Lap einstellen, fahren, bewerten, auswerten ----------
 // b.plans = gespeicherte Tests, b.tests = gefahrene oder laufende Tests (laufend = ohne end), liegen am Rad und damit in Sicherung und Abgleich
