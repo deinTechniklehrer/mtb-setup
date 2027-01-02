@@ -39,7 +39,7 @@ async function push() {
   } catch (e) { sync('Speichern im Konto hat nicht geklappt. Alles liegt weiter auf diesem Gerät, der nächste Versuch folgt bei der nächsten Änderung.'); }
   busy = false;
 }
-function touch() { const b = bike(); delete b.sample; b.upd = Date.now(); if (!S.dirty.includes(b.id)) S.dirty.push(b.id); local(); clearTimeout(timer); timer = setTimeout(push, 900); }
+function touch() { const b = bike(); delete b.sample; auto(b); b.upd = Date.now(); if (!S.dirty.includes(b.id)) S.dirty.push(b.id); local(); clearTimeout(timer); timer = setTimeout(push, 900); }
 sync('Räder und Setups liegen nur auf diesem Gerät, im Speicher des Browsers.');
 (async () => {
   try {
@@ -73,9 +73,11 @@ const PSI = 14.50377; // 1 bar in psi. Gespeichert wird der Reifendruck immer in
 const diff = (P, a, b) => P.filter(p => p.psi ? Math.round(a[p.id] * PSI) !== Math.round(b[p.id] * PSI) : Math.abs(a[p.id] - b[p.id]) > 1e-6);
 function calc() {
   const b = bike(), P = E.params(b), B = E.base(b); if (S.ui.ty === 'psi') for (const p of P) if (p.u === 'bar') { p.u = 'psi'; p.psi = 1; p.st = 1; }
-  const last = b.saves.find(x => fits(b, x));
-  C = { b, P, B, last, s: full(b.ov, P, B) }; C.ls = last ? full(last.s, P, B) : B.s; C.d = diff(P, C.ls, C.s);
-  C.rec = E.recommend(b, b.cond, C.ls, last ? last.cond : cond0()); const eff = { ...b.cal }; for (const e of ['f', 'r']) { const m = b.cond['s' + e] || last?.cond?.['s' + e]; if (m?.mm > 0 && m.v > 0) { eff[e + 'v'] = m.v; eff[e + 'mm'] = m.mm; } }
+  const [last, prev] = b.saves.filter(x => fits(b, x)), ref = last && last.auto !== 1;
+  C = { b, P, B, last, prev, s: full(b.ov, P, B) }; C.ls = prev ? full(prev.s, P, B) : B.s; C.rf = ref ? full(last.s, P, B) : C.ls; // ls = Stand vor der letzten Änderung, rf = Ausgangspunkt für den Vorschlag
+  C.sg = {}; for (const e of ['f', 'r']) C.sg[e] = b.cond['s' + e] || b.saves.find(x => fits(b, x) && x.cond?.['s' + e])?.cond['s' + e];
+  C.d = diff(P, C.ls, C.s);
+  C.rec = E.recommend(b, b.cond, C.rf, last ? last.cond : cond0()); const eff = { ...b.cal }; for (const e of ['f', 'r']) { const m = C.sg[e]; if (m?.mm > 0 && m.v > 0) { eff[e + 'v'] = m.v; eff[e + 'mm'] = m.mm; } }
   C.B = { ...E.base({ ...b, cal: eff }), s: B.s }; C.sag = E.sag(b, C.B, C.s); // gemessener Sag eicht Kurven und Anzeige
 }
 
@@ -91,10 +93,9 @@ function summary() {
   const { b, P, s, sag } = C, by = id => P.find(p => p.id === id);
   $('blk').innerHTML = ['r', 'f'].map(e => { const u = E.units(b)[e], x = e === 'f' ? sag.f : sag.r, cl = ORD.map(k => by(e + k)).filter(Boolean), sp = [by(e + 'p'), by('fr2') && e === 'f' && by('fr2'), by(e + 't')].filter(Boolean); return `<div class="bx"><h2>${ICON(e === 'f' ? 'fork' : 'shock')}${e === 'f' ? 'Gabel' : 'Dämpfer'}<span title="gerechneter Sag">Sag ${num(x * 100)} %</span></h2><div class="cells">${cl.map(p => { const g = cl.filter(q => 'lh'.includes(q.id[1]) === 'lh'.includes(p.id[1])).length, n = (g === cl.length ? 4 : 2) / g; return cell(p, n > 1 ? 'w' : '', n > 1 ? 'grid-column:span ' + n : ''); }).join('')}${sp.map((p, i) => cell(p, 'w', sp.length === 1 ? 'grid-column:1/-1' : '')).join('')}</div></div>`; }).join('');
   $('tyr').innerHTML = ['r', 'f'].map(e => `<div class="bx"><h2>${ICON('tyre')}${e === 'f' ? 'Vorderrad' : 'Hinterrad'}</h2><div class="cells">${cell(by('t' + e), 'w') + cell(by('b' + e), 'w')}</div></div>`).join('');
-  const pt = S.ui.tab === 'tei', lk = b.parts.filter(short_).length; $('bar').classList.toggle('pt', pt);
-  const d = C.d, t = d.map(p => `${long(p)} ${val(p, C.ls[p.id])} → ${val(p, s[p.id])}`).join(', ');
-  $('diff').innerHTML = d.length ? `<b>${d.length} ${d.length === 1 ? 'Änderung' : 'Änderungen'}:</b> ${esc(t)}` : C.last ? `Eingetragen: ${esc(C.last.date)}` : 'Startwerte aus der Tabelle. Stell ein, was an deinem Rad gerade drin ist.';
-  if (pt) $('diff').textContent = S.ui.sub === 'geo' ? 'Jeder Wert lässt sich ändern' : b.parts.length ? lk ? `${lk} ${lk === 1 ? 'Teil ist' : 'Teile sind'} zu knapp` : 'Bestand reicht' : 'Noch keine Teile eingetragen'; $('diff').title = pt ? '' : t; $('save').classList.toggle('go', !!d.length); $('drop').hidden = pt || !d.length; $('undo').hidden = !(hist[b.id] || []).length;
+  const pt = S.ui.tab === 'tei', lk = b.parts.filter(short_).length; 
+  $('diff').textContent = pt ? S.ui.sub === 'geo' ? 'Jeder Wert lässt sich ändern' : b.parts.length ? lk ? `${lk} ${lk === 1 ? 'Teil ist' : 'Teile sind'} zu knapp` : 'Bestand reicht' : 'Noch keine Teile eingetragen' : C.last ? `Gespeichert: ${C.last.date}` : 'Änderungen speichern sich von selbst';
+  $('undo').hidden = !(hist[b.id] || []).length;
 }
 function drawBike() {
   const [fd, sd] = E.look(C.b), bt = BIKE.of(C.b.geo?.m, C.b.type), k = [bt, fd, sd].join(), v = $('bike'); if (v.dataset.k === k) return; v.dataset.k = k;
@@ -172,15 +173,15 @@ function sagUI() {
 function sagN() { const c = bike().cond, U = E.units(bike()); for (const e of ['f', 'r']) { const m = c['s' + e], t = U[e].sag; $('sg-' + e).textContent = (m ? sagT(e, m) + (m.mm / smax(e) * 100 < t[0] - .5 ? ', zu wenig' : m.mm / smax(e) * 100 > t[1] + .5 ? ', zu viel' : ', passt') + '. ' : '') + `Ziel ${t[0]} bis ${t[1]} %`; } }
 const baln = () => $('baln').textContent = E.BAL[bike().cond.bal]?.[0] || 'ausgewogen';
 function proposal() {
-  const d = diff(C.P, C.ls, C.rec.s), open = diff(C.P, C.s, C.rec.s);
-  $('ref').textContent = C.last ? `Ausgehend von deinem Eintrag „${C.last.name}“ vom ${C.last.date}.` : 'Ausgehend von den Startwerten der Tabelle. Sobald du etwas einträgst, geht der Vorschlag von deinem Setup aus.';
-  $('prop').innerHTML = d.length ? d.map(p => `<div class="pr"><strong>${long(p)}</strong><span class="n">${val(p, C.ls[p.id])} → ${val(p, C.rec.s[p.id])}</span><span class="s">${esc([...new Set(C.rec.reasons[p.id])].join(', '))}</span></div>`).join('') : '<p>Lass alles, wie es ist. Wähl oben aus, was heute anders ist oder dich stört.</p>';
-  $('take').disabled = !d.length || !open.length; $('take').textContent = d.length && !open.length ? 'Ist übernommen' : 'In die Knöpfe übernehmen';
+  const d = diff(C.P, C.rf, C.rec.s), open = diff(C.P, C.s, C.rec.s);
+  $('ref').textContent = C.last ? 'Ausgehend von den Werten, die du zuletzt eingestellt hast.' : 'Ausgehend von den Startwerten der Tabelle. Sobald du etwas änderst, geht der Vorschlag von deinem Setup aus.';
+  $('prop').innerHTML = d.length ? d.map(p => `<div class="pr"><strong>${long(p)}</strong><span class="n">${val(p, C.rf[p.id])} → ${val(p, C.rec.s[p.id])}</span><span class="s">${esc([...new Set(C.rec.reasons[p.id])].join(', '))}</span></div>`).join('') : '<p>Lass alles, wie es ist. Wähl oben aus, was heute anders ist oder dich stört.</p>';
+  $('take').disabled = !d.length || !open.length; $('take').textContent = d.length && !open.length ? 'Ist übernommen' : 'Vorschlag übernehmen';
 }
 
 // ---------- Wirkung ----------
 function cmpSel() {
-  const b = C.b, o = [['last', C.last ? 'Letzter Eintrag' : 'Startwerte'], ...(C.last ? [['base', 'Startwerte']] : []), ['rec', 'Vorschlag'], ...b.saves.filter(x => fits(b, x) && x !== C.last).map(x => [x.id, x.name + ', ' + x.date.split(',')[0]])];
+  const b = C.b, o = [['last', C.prev ? 'Stand davor' : 'Startwerte'], ...(C.prev ? [['base', 'Startwerte']] : []), ['rec', 'Vorschlag'], ...b.saves.filter(x => fits(b, x) && x !== C.last && x !== C.prev).map(x => [x.id, x.name + ', ' + x.date.split(',')[0]])];
   if (!o.some(x => x[0] === S.ui.cmp)) S.ui.cmp = 'last';
   $('cmp').innerHTML = o.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(''); $('cmp').value = S.ui.cmp; $('cmpn').textContent = o.find(x => x[0] === S.ui.cmp)[1];
   const sv = b.saves.find(x => x.id === S.ui.cmp); C.cs = S.ui.cmp === 'rec' ? C.rec.s : S.ui.cmp === 'base' ? C.B.s : sv ? full(sv.s, C.P, C.B) : C.ls;
@@ -205,21 +206,22 @@ for (const key of ['g-f-s', 'g-r-s', 'g-f-d', 'g-r-d']) {
 const charts = () => { cmpSel(); for (const e of ['f', 'r']) for (const k of ['s', 'd']) chart(e, k); };
 
 // ---------- Verlauf ----------
+const dayT = x => { if (!x.day || !x.cond) return []; const c = x.cond; return [...Object.entries(E.COND).map(([g, d]) => { const o = d.o.find(q => q[0] === c[g]); return o && `${d.n}: ${o[1]}`; }), ...(c.terr || []).map(k => E.TERR[k]?.[0]), `${num(+c.temp)} °C`, +x.day.bal ? E.BAL[x.day.bal]?.[0] : '', ...x.day.sym.map(k => E.SYM[k] && `${E.SYM[k][0]} (${k[0] === 'f' ? 'vorn' : 'hinten'})`)].filter(Boolean).map(esc); };
 function logs() {
   const { b, P, B } = C, { f, r } = E.units(b);
   const ev_ = b.tests.filter(t => t.end).map(t => [t.t0, testCard(t)]), sv_ = b.saves.map((x, i) => {
     const ft = fits(b, x), prev = ft && b.saves.slice(i + 1).find(y => fits(b, y)), a = ft && full(x.s, P, B), q = prev && full(prev.s, P, B), d = prev ? diff(P, q, a) : [];
     const tags = !ft ? '<span>andere Gabel oder anderer Dämpfer</span>' : prev ? d.map(p => `<span>${long(p)} ${val(p, q[p.id])} → <b>${val(p, a[p.id])}</b></span>`).join('') || '<span>unverändert</span>' : P.filter(p => !p.opts || a[p.id]).map(p => `<span>${long(p)} <b>${val(p, a[p.id])}</b></span>`).join('');
-    const nt = ['f', 'r'].flatMap(e => [x.cond?.['s' + e] && `Sag ${SE[e]} ${sagT(e, x.cond['s' + e])}${Math.abs(x.cond['s' + e].v - x.s[e + 'p']) > .05 ? ' bei ' + num(x.cond['s' + e].v) : ''}`, x.cond?.['d' + e] && `Durchschlag ${e === 'f' ? 'vorn' : 'hinten'} ${DN[x.cond['d' + e]]}`]).filter(Boolean), XU = E.FORKS[x.fork] && E.SHOCKS[x.shock] && E.units({ ...x, adj: {} });
+    const nt = [...dayT(x), ...['f', 'r'].flatMap(e => [x.cond?.['s' + e] && `Sag ${SE[e]} ${sagT(e, x.cond['s' + e])}${Math.abs(x.cond['s' + e].v - x.s[e + 'p']) > .05 ? ' bei ' + num(x.cond['s' + e].v) : ''}`, x.cond?.['d' + e] && `Durchschlag ${e === 'f' ? 'vorn' : 'hinten'} ${DN[x.cond['d' + e]]}`])].filter(Boolean), XU = E.FORKS[x.fork] && E.SHOCKS[x.shock] && E.units({ ...x, adj: {} });
     return `<div class="sv"><h3>${esc(x.name)}<span>${esc(x.date)}</span></h3>${XU ? `<p class="s">${esc(XU.f.n)}, ${esc(XU.r.n)}</p>` : ''}${nt.length ? `<div class="tags" style="margin-bottom:4px">${nt.map(q => `<span><b>${q}</b></span>`).join('')}</div>` : ''}<div class="tags">${tags}</div><div class="row"><button data-load="${esc(x.id)}" ${ft ? '' : 'disabled'}>Einstellen</button><button data-cmp="${esc(x.id)}" ${ft ? '' : 'disabled'}>Vergleichen</button><button data-rm="${esc(x.id)}">Löschen</button></div></div>`; }).map((h, i) => [ts(b.saves[i]), h]);
-  $('saves').innerHTML = sv_.length + ev_.length ? [...sv_, ...ev_].sort((x, y) => y[0] - x[0]).map(x => x[1]).join('') : '<p>Noch kein Eintrag. Stell deine Werte ein und tipp unten auf „Eintragen“.</p>';
+  $('saves').innerHTML = sv_.length + ev_.length ? [...sv_, ...ev_].sort((x, y) => y[0] - x[0]).map(x => x[1]).join('') : '<p>Noch kein Eintrag. Sobald du etwas änderst, steht es hier mit Datum.</p>';
   $('unitnote').innerHTML = [f, r].map(u => `<b>${esc(u.n)}:</b> ${{ h: 'Tabelle des Herstellers.', r: 'Tabelle eines Radherstellers.', m: 'Kein Tabellenwert des Herstellers.' }[u.q]} ${esc(u.note || '')} Klickzahlen: ${{ h: 'vom Hersteller', r: 'aus der Tabelle eines Radherstellers', t: 'aus einem Test oder nachgezählt', m: 'ungeprüft, zähl bitte nach' }[u.cq || 'm']}.`).join('<br>') + (r.coil ? '<br>Die Federhärte hinten ist aus Gewicht, Federweg, Hub und Ziel-Sag gerechnet.' : '');
   $('src').innerHTML = [...new Set([...f.src, ...r.src, 'com'])].map(k => `<li><a href="${E.SRC[k][1]}">${esc(E.SRC[k][0])}</a></li>`).join('');
 }
 
 function tabs() {
   const t = S.ui.tab, miss = bike().parts.some(short_); $('tabs').innerHTML = [['set', 'Einstellen', 'dial'], ['heu', 'Heute', 'day'], ['tst', 'Test', 'watch'], ['wir', 'Wirkung', 'curve'], ['tei', 'Rad-Daten', 'box'], ['log', 'Verlauf', 'log']].map(([v, n, i]) => `<button type="button" data-tab="${v}" class="${v === t ? 'on' : ''}" aria-pressed="${v === t}">${ICON(i)}${n}${v === 'tei' && miss ? '<span class="dot" title="Bestand zu klein"></span>' : ''}</button>`).join('');
-  $('bar').hidden = t === 'tst'; for (const k of ['set', 'heu', 'tst', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
+  $('dl').hidden = t === 'tst'; for (const k of ['set', 'heu', 'tst', 'wir', 'tei', 'log']) $('v-' + k).hidden = k !== t;
   $('seg').innerHTML = ['r', 'f', 'w'].map(e => `<button type="button" data-end="${e}" style="--c:var(--${e === 'w' ? 'act' : e})" class="${S.ui.end === e ? 'on' : ''}" aria-pressed="${S.ui.end === e}">${{ f: 'Gabel', r: 'Dämpfer', w: 'Bremse, Reifen' }[e]}</button>`).join(''); $('pw').hidden = S.ui.end !== 'w'; $('pf').hidden = S.ui.end !== 'f'; $('pr').hidden = S.ui.end !== 'r';
 }
 function light() { calc(); summary(); values(); if (S.ui.tab === 'heu') proposal(); if (S.ui.tab === 'wir') charts(); if (S.ui.tab === 'log') logs(); if (S.ui.tab === 'tei') { const q = S.ui.sub === 'geo'; $('subs').innerHTML = [['teile', 'Anbauteile', 'tool'], ['geo', 'Geo-Daten', 'ruler']].map(([v, n, i]) => `<button type="button" data-sub="${v}" class="${q === (v === 'geo') ? 'on' : ''}" aria-pressed="${q === (v === 'geo')}">${ICON(i)}${n}</button>`).join(''); $('plist').hidden = q; $('padd').hidden = q; $('glist').hidden = !q; q ? geoView() : stock(); } if (typeof testView === 'function') testView(); }
@@ -246,8 +248,8 @@ const pkey = x => [x.cat, low(x.name), x.rate || '', x.hub || '', x.di || '', x.
 function merge(a, b) { // a = hier, b = aus der Datei
   if (a.sample) return { ...copyOf(b), id: a.id, alias: [...new Set([...ids(a), ...ids(b)])].filter(x => x !== a.id) };
   const nb = (b.upd || 0) > (a.upd || 0), M = nb ? b : a, o = { ...copyOf(M), id: a.id, upd: Math.max(a.upd || 0, b.upd || 0) }, al = [...new Set([...ids(a), ...ids(b)])].filter(x => x !== a.id); if (al.length) o.alias = al;
-  const sv = new Map(); for (const x of [...a.saves, ...b.saves]) if (!sv.has(x.id)) sv.set(x.id, x); o.saves = copyOf([...sv.values()]).sort((x, y) => ts(y) - ts(x));
-  const top = o.saves.find(x => fits(o, x)), mine = M.saves.find(x => fits(o, x)); if (top && (!mine || mine.id !== top.id)) o.ov = { ...top.s }; // neuester Eintrag gilt; noch nicht Eingetragenes bleibt nur, wenn es darauf aufbaut
+  const sv = new Map(); for (const x of [...a.saves, ...b.saves]) if (!sv.has(x.id) || ts(x) > ts(sv.get(x.id))) sv.set(x.id, x); o.saves = copyOf([...sv.values()]).sort((x, y) => ts(y) - ts(x));
+  const top = o.saves.find(x => fits(o, x)), mine = M.saves.find(x => fits(o, x)); if (top && (!mine || mine.id !== top.id || ts(mine) !== ts(top))) o.ov = { ...top.s }; // neuester Eintrag gilt; noch nicht Eingetragenes bleibt nur, wenn es darauf aufbaut
   const P = a.parts.map(x => ({ ...x })); for (const y of b.parts) { const k = P.findIndex(x => x.id === y.id || pkey(x) === pkey(y)); if (k < 0) P.push({ ...y }); else if ((y.upd || b.upd || 0) > (P[k].upd || a.upd || 0)) P[k] = { ...y, id: P[k].id }; } o.parts = P;
   o.geo = copyOf((b.geo.upd || 0) > (a.geo.upd || 0) ? b.geo : a.geo); // Geo-Daten: zuletzt geändert gilt, unabhängig von den Klicks
   for (const k of ['plans', 'tests']) { const m = new Map(); for (const x of [...a[k], ...b[k]]) if (!m.has(x.id) || (x.upd || 0) > (m.get(x.id).upd || 0)) m.set(x.id, x); o[k] = copyOf([...m.values()]).sort((x, y) => (y.t0 || y.upd || 0) - (x.t0 || x.upd || 0)); } // laufende und gefahrene Tests: jüngster Stand gilt
@@ -315,9 +317,9 @@ const gsave = f => { mark(); f(bike().geo); bike().geo.upd = Date.now(); touch()
 $('v-tei').addEventListener('click', ev => { const t = ev.target.closest('button'), d = t?.dataset; if (!d) return;
   if (d.sub) { S.ui.sub = d.sub; local(); light(); } else if (d.gr) { gsave(g => { delete g.val[d.gr]; }); $('g-' + d.gr).focus({ preventScroll: true }); }
   else if (d.gka) { gsave(g => { g.k = +d.gka; delete g.val.ks; }); $('v-tei').querySelector(`[data-gka="${d.gka}"]`).focus({ preventScroll: true }); }
-  else if (d.gs || d.gv) { let n = 0; gsave(g => { for (const k of NUM) if (g.val[k] != null) { delete g.val[k]; n++; } if (d.gs) g.s = d.gs; else g.v = +d.gv; }); if (n) msg('Eigene Geometrie-Werte ersetzt. „Zurück“ holt sie wieder.'); $('v-tei').querySelector(d.gs ? `[data-gs="${d.gs}"]` : `[data-gv="${d.gv}"]`).focus({ preventScroll: true }); } });
+  else if (d.gs || d.gv) { let n = 0; gsave(g => { for (const k of NUM) if (g.val[k] != null) { delete g.val[k]; n++; } if (d.gs) g.s = d.gs; else g.v = +d.gv; }); if (n) msg('Eigene Geometrie-Werte ersetzt. „Rückgängig“ holt sie wieder.'); $('v-tei').querySelector(d.gs ? `[data-gs="${d.gs}"]` : `[data-gv="${d.gv}"]`).focus({ preventScroll: true }); } });
 $('v-tei').addEventListener('change', ev => { const t = ev.target, k = t.dataset.gk, nv = s => { const x = parseFloat(String(s).replace(/[−–]/g, '-').replace(',', '.')); return Number.isFinite(x) ? x : null; };
-  if (t.id === 'gm') gsave(g => { const M = GEO[t.value], z = M && Object.keys(M.sizes); if (Object.keys(g.val).length) msg('Eigene Werte ersetzt. „Zurück“ holt sie wieder.'); g.m = t.value; g.k = 0; g.val = {}; g.v = M?.dv || 0; g.s = M ? z.includes(g.s) ? g.s : z[Math.min(1, z.length - 1)] : ''; });
+  if (t.id === 'gm') gsave(g => { const M = GEO[t.value], z = M && Object.keys(M.sizes); if (Object.keys(g.val).length) msg('Eigene Werte ersetzt. „Rückgängig“ holt sie wieder.'); g.m = t.value; g.k = 0; g.val = {}; g.v = M?.dv || 0; g.s = M ? z.includes(g.s) ? g.s : z[Math.min(1, z.length - 1)] : ''; });
   else if (t.id === 'grs') gsave(g => { g.rs = Math.max(-20, Math.min(20, nv(t.value) || 0)); });
   else if (k) { const g0 = bike().geo, s = t.value.trim(), q = gtpl(g0, k), v = s === '' ? null : typeof q === 'number' || NUM.has(k) ? nv(s) : s; if (s && v == null) { msg('Bitte eine Zahl eintragen'); t.value = gnum(g0.val[k] ?? q); return; } gsave(g => { if (v == null || v === q || gnum(v) === gnum(q)) delete g.val[k]; else g.val[k] = v; }); } });
 let pe = null, pnew = false;
@@ -331,7 +333,7 @@ const pread = () => $('pfs').querySelectorAll('[data-k]').forEach(i => { const k
 $('pfs').addEventListener('input', ev => { if (ev.target.dataset.k !== 'name' || pe.cat !== 'lager') return; const m = STD[(ev.target.value.match(/\d{3,4}/) || [])[0]]; if (m) ['di', 'da', 'w'].forEach((k, i) => $('pfs').querySelector(`[data-k=${k}]`).value = m[i]); });
 $('pc').addEventListener('click', ev => { const c = ev.target.closest('button')?.dataset.pcat; if (c) { pread(); pe.cat = c; pform(); } });
 $('pf_').addEventListener('submit', ev => { ev.preventDefault(); pread(); if (pe.mix === '–') pe.mix = ''; pe.need = pe.need || 0; pe.upd = Date.now(); mark(); const l = bike().parts, i = l.findIndex(x => x.id === pe.id); if (i < 0) l.push(pe); else l[i] = pe; touch(); $('pd').close(); tabs(); light(); msg('Gespeichert'); });
-$('pdel').addEventListener('click', () => { mark(); bike().parts = bike().parts.filter(x => x.id !== pe.id); touch(); $('pd').close(); tabs(); light(); msg('Gelöscht. „Zurück“ holt das Teil wieder.'); });
+$('pdel').addEventListener('click', () => { mark(); bike().parts = bike().parts.filter(x => x.id !== pe.id); touch(); $('pd').close(); tabs(); light(); msg('Gelöscht. „Rückgängig“ holt das Teil wieder.'); });
 $('pcan').addEventListener('click', () => $('pd').close()); $('padd').addEventListener('click', () => partDlg(null));
 
 // ---------- Ereignisse ----------
@@ -360,9 +362,9 @@ document.addEventListener('click', ev => {
   else if (d.tab) { show(d.tab); document.querySelector(`[data-tab=${d.tab}]`).focus({ preventScroll: true }); }
   else if (d.ty2) { S.ui.ty = d.ty2; local(); calc(); panels(); light(); document.querySelector(`[data-ty2=${d.ty2}]`).focus({ preventScroll: true }); }
   else if (d.su) { S.ui.su = d.su; local(); sagUI(); document.querySelector(`[data-su=${d.su}]`).focus({ preventScroll: true }); }
-  else if (d.dur) { mark(); c['d' + d.dur] = +d.v; t.parentNode.querySelectorAll('button').forEach(x => { const y = x === t; x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); }); touch(); soon(); }
+  else if (d.dur) { cmark(); c['d' + d.dur] = +d.v; t.parentNode.querySelectorAll('button').forEach(x => { const y = x === t; x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); }); touch(); soon(); }
   else if ('chg' in d) open_(bike(), false);
-  else if (d.spr) { mark(); b.ov.rp = +d.spr; sel = 'rp'; touch(); light(); msg('Feder eingebaut. Mit „Eintragen“ gilt sie.'); }
+  else if (d.spr) { mark(); b.ov.rp = +d.spr; sel = 'rp'; touch(); light(); msg('Feder eingebaut und gespeichert'); }
   else if (d.pnew) partDlg(null, d.pnew);
   else if (d.pe) partDlg(b.parts.find(x => x.id === d.pe));
   else if (d.pq) { const x = b.parts.find(q => q.id === d.pq), v = Math.max(0, x.have + +d.n); if (v !== x.have) { mark(); x.have = v; x.upd = Date.now(); touch(); tabs(); light(); document.querySelector(`[data-pq="${d.pq}"][data-n="${d.n}"]`)?.focus({ preventScroll: true }); } }
@@ -371,20 +373,21 @@ document.addEventListener('click', ev => {
   else if (d.go) { const p = C.P.find(x => x.id === d.go); sel = p.id; S.ui.tab = 'set'; S.ui.end = p.w ? 'w' : p.e; local(); tabs(); light(); $('c-' + p.id).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); $('c-' + p.id).querySelector('[data-d="1"], .on, [data-pad]').focus({ preventScroll: true }); }
   else if (d.pad) { mark(); b.ov[d.pad] = C.s[d.pad] === +d.v ? 0 : +d.v; sel = d.pad; touch(); light(); }
   else if (d.g || d.ter || d.sym) {
-    mark(); const tog = (k, v) => c[k] = c[k].includes(v) ? c[k].filter(x => x !== v) : [...c[k], v];
+    cmark(); const tog = (k, v) => c[k] = c[k].includes(v) ? c[k].filter(x => x !== v) : [...c[k], v];
     if (d.g) c[d.g] = d.v; else if (d.ter) tog('terr', d.ter); else tog('sym', d.sym);
     if (d.g) t.parentNode.querySelectorAll('button').forEach(x => { const y = x === t; x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); }); else { const y = !t.classList.contains('on'); t.classList.toggle('on', y); t.setAttribute('aria-pressed', y); }
     touch(); soon();
   }
-  else if (d.load) { const x = b.saves.find(q => q.id === d.load); mark(); b.ov = { ...x.s }; touch(); show('set'); msg('Werte eingestellt. Mit „Eintragen“ gelten sie.'); }
+  else if (d.load) { const x = b.saves.find(q => q.id === d.load); mark(); b.ov = { ...x.s }; touch(); show('set'); msg('Werte eingestellt und gespeichert'); }
   else if (d.cmp) { S.ui.cmp = d.cmp; show('wir'); }
-  else if (d.rm) { mark(); b.saves = b.saves.filter(q => q.id !== d.rm); touch(); light(); msg('Gelöscht. „Zurück“ holt den Eintrag wieder.'); }
+  else if (d.rm) { // der neueste Eintrag ist das aktuelle Setup: ohne ihn gelten wieder die Werte davor
+    mark(); const top = d.rm === C.last?.id; if (top) b.ov = C.prev ? { ...C.prev.s } : {}; b.saves = b.saves.filter(q => q.id !== d.rm); touch(); light(); msg(top ? `Gelöscht. Es gelten wieder die ${C.last ? 'Werte davor' : 'Startwerte'}.` : 'Gelöscht. „Rückgängig“ holt den Eintrag wieder.'); }
 });
 document.addEventListener('focusin', ev => { if (ev.target.dataset?.p) { sel = ev.target.dataset.p; ev.target.select(); } });
 document.addEventListener('keydown', ev => { const t = ev.target; if (!t.dataset?.p) return; if (ev.key === 'Enter') t.blur(); else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); mark(); bump(t.dataset.p, ev.key === 'ArrowUp' ? 1 : -1); t.value = val(C.P.find(x => x.id === t.dataset.p), C.s[t.dataset.p]); t.select(); } });
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.dataset.sag) { const e = t.dataset.sag, v = parseFloat(t.value.replace(',', '.')), mm = S.ui.su === 'pc' ? v * smax(e) / 100 : v, c = bike().cond; mark();
+  if (t.dataset.sag) { const e = t.dataset.sag, v = parseFloat(t.value.replace(',', '.')), mm = S.ui.su === 'pc' ? v * smax(e) / 100 : v, c = bike().cond; cmark();
     if (!t.value.trim()) c['s' + e] = null; else if (!(mm > 0) || mm > smax(e) * .6) { msg(`Bitte mehr als 0 und höchstens ${num(S.ui.su === 'pc' ? 60 : smax(e) * .6)} ${S.ui.su === 'pc' ? '%' : 'mm'}`); sagUI(); return; }
     else c['s' + e] = { mm: +mm.toFixed(1), v: C.s[e + 'p'] }; touch(); sagN(); soon(); return; }
   if (!t.dataset.p) return; const p = C.P.find(x => x.id === t.dataset.p), v = parseFloat(t.value.replace(',', '.')) / (p.psi ? PSI : 1);
@@ -394,24 +397,40 @@ document.addEventListener('change', ev => {
 document.addEventListener('focusout', () => setTimeout(() => { if (late && !busyUI()) all_(); }, 0));
 let drag = false; document.addEventListener('input', ev => {
   const t = ev.target;
-  if (t.id === 'bal') { if (!drag) { mark(); drag = true; } bike().cond.bal = +t.value; baln(); touch(); soon(); }
-  else if ((t.id === 'tp' || t.id === 'tfi') && t.value !== '' && t.validity.valid) { mark(); bike().cond[t.id === 'tp' ? 'temp' : 'fill'] = +t.value; touch(); soon(); }
+  if (t.id === 'bal') { if (!drag) { cmark(); drag = true; } bike().cond.bal = +t.value; baln(); touch(); soon(); }
+  else if ((t.id === 'tp' || t.id === 'tfi') && t.value !== '' && t.validity.valid) { cmark(); bike().cond[t.id === 'tp' ? 'temp' : 'fill'] = +t.value; touch(); soon(); }
 }); addEventListener('pointerup', () => drag = false);
 on('bikes', 'change', e => { const v = e.target.value; if (v === '+') { e.target.value = C.b.id; fresh(); return; } if (v === '-') { e.target.value = C.b.id; askEx(); return; } S.ui.sel = v; S.ui.cmp = 'last'; sel = ''; local(); all_(); });
 on('cmp', 'change', e => { S.ui.cmp = e.target.value; local(); charts(); });
-on('take', 'click', () => { mark(); for (const p of C.P) bike().ov[p.id] = C.rec.s[p.id]; touch(); show('set'); msg('Vorschlag übernommen. Mit „Eintragen“ gilt er.'); });
-on('drop', 'click', () => { mark(); bike().ov = {}; for (const p of C.P) bike().ov[p.id] = C.ls[p.id]; touch(); light(); msg('Wieder auf dem letzten Stand'); });
+on('take', 'click', () => { mark(); const b = bike(), d = diff(C.P, C.rf, C.rec.s), v = {}; for (const p of d) v[p.id] = C.rec.s[p.id]; Object.assign(b.ov, v); calc(); book(note(), 1); show('set'); msg('Vorschlag übernommen und gespeichert'); });
+const note = () => { const v = $('sn').value.trim(); $('sn').value = ''; return v; };
 on('undo', 'click', () => { const b = bike(), h = hist[b.id]; if (!h?.length) return; S.bikes[S.bikes.indexOf(b)] = { ...JSON.parse(h.pop()), plans: b.plans, tests: b.tests }; touch(); all_(); });
-on('sf', 'submit', ev => {
-  ev.preventDefault(); document.activeElement?.dataset?.p && document.activeElement.blur(); calc(); mark(); book($('sn').value.trim()); $('sn').value = ''; $('sn').blur(); msg('Eingetragen');
-});
-function book(name) {
-  const b = bike(), s = {}, dt = new Date(); for (const p of C.P) s[p.id] = C.s[p.id];
-  const cond = copyOf(b.cond); cond.sym = []; cond.bal = 0; Object.assign(b.cond, { sym: [], bal: 0, sf: null, sr: null, df: 0, dr: 0 }); b.ov = { ...s };
-  b.saves.unshift({ id: uid(), t: +dt, name: name || 'Setup ' + (b.saves.length + 1), date: dt.toLocaleDateString('de-DE') + ', ' + dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr', s, cond, fork: b.fork, shock: b.shock, ...(b.fn && { fn: b.fn }), ...(b.rn && { rn: b.rn }) });
+on('sf', 'submit', ev => { ev.preventDefault(); $('sn').blur(); calc(); mark(); book(note()); msg('Mit Datum im Verlauf eingetragen'); });
+// Jede Änderung landet von selbst mit Datum im Verlauf. Was innerhalb einer halben Stunde dazukommt, gehört zum selben Eintrag.
+const WIN = 18e5, when = t => { const d = new Date(t); return { t: +d, date: d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' }; };
+const entry = (b, s, cond, t) => ({ id: uid(), ...when(t), s, cond, fork: b.fork, shock: b.shock, ...(b.fn && { fn: b.fn }), ...(b.rn && { rn: b.rn }) });
+function auto(b, at) {
+  if (b.sample || live(b)) return false; const P = E.params(b), B = E.base(b), now = at || Date.now(), [last, prev] = b.saves.filter(x => fits(b, x)), s = full(b.ov, P, B), of = x => x ? full(x.s, P, B) : B.s;
+  if (!diff(P, of(last), s).length) return false; const s1 = Object.fromEntries(P.map(p => [p.id, s[p.id]])), nam = q => diff(P, of(q), s).every(p => p.click) ? 'Klicks geändert' : 'Werte geändert'; b.ov = { ...s1 };
+  if (last?.auto === 1 && last === b.saves[0] && Math.abs(now - last.t) < WIN) { if (!diff(P, of(prev), s).length) b.saves.shift(); else Object.assign(last, { s: s1, name: nam(prev) }, when(now)); }
+  else b.saves.unshift({ ...entry(b, s1, { ...copyOf(last?.cond || cond0()), sym: [], bal: 0, sf: null, sr: null, df: 0, dr: 0 }, now), name: nam(last), auto: 1 });
+  return true;
+}
+// Erste Angabe unter „Heute“: ab hier zählt der aktuelle Stand als Ausgangspunkt für den Vorschlag
+function cmark() {
+  mark(); const b = bike(), c = b.cond, x = b.saves.find(q => fits(b, q)); if (x?.auto !== 1) return; const k = x.cond || cond0();
+  if (!c.sym.length && !+c.bal && !c.sf && !c.sr && !c.df && !c.dr && ['grip', 'wetter', 'tempo', 'temp'].every(g => c[g] === k[g]) && same([...c.terr].sort(), [...(k.terr || [])].sort())) x.auto = 2;
+}
+function book(name, tk) {
+  const b = bike(), s = {}, now = Date.now(), c = b.cond; for (const p of C.P) s[p.id] = C.s[p.id];
+  const cond = copyOf(c), day = { sym: cond.sym, bal: +cond.bal || 0 }; cond.sym = []; cond.bal = 0; Object.assign(c, { sym: [], bal: 0, sf: null, sr: null, df: 0, dr: 0 }); b.ov = { ...s };
+  let x = b.saves[0]; const add = x && fits(b, x) && (x.auto === 1 || x.tk) && now - x.t < WIN; // gehört zur eben gespeicherten Änderung
+  if (add) { const o = x.cond || {}; for (const k of ['sf', 'sr', 'df', 'dr']) cond[k] = cond[k] || o[k] || (k[0] === 's' ? null : 0); if (x.day) { day.sym = [...new Set([...x.day.sym, ...day.sym])]; day.bal = day.bal || x.day.bal; } Object.assign(x, { s, cond }, when(now)); }
+  else b.saves.unshift(x = entry(b, s, cond, now));
+  x.name = name || (tk ? 'Vorschlag übernommen' : x.tk ? x.name : 'Tageseintrag'); x.day = day; delete x.auto; if (tk) x.tk = 1; else delete x.tk;
   touch(); conds(); light();
 }
-on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', E.units(b)[e].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); const m = b.cond['s' + e] || C.last?.cond?.['s' + e]; t.push(m ? `Sag gemessen: ${sagT(e, m)}` : `Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
+on('copy', 'click', async () => { const b = bike(), t = [`${b.name} (${TN(b)}, ${b.f}/${b.r} mm, ${b.rider} kg)`]; for (const e of ['f', 'r']) { t.push('', E.units(b)[e].n); for (const p of C.P) if (p.e === e && !(p.opts && !C.s[p.id])) t.push(`${p.w ? long(p) : p.n}: ${val(p, C.s[p.id])} ${p.u}`.trim()); const m = C.sg[e]; t.push(m ? `Sag gemessen: ${sagT(e, m)}` : `Sag gerechnet: ${num(C.sag[e] * 100)} % (${num(C.sag[e + 'mm'])} mm)`); } t.push('', 'Klicks ab ganz geschlossen'); try { await navigator.clipboard.writeText(t.join('\n')); msg('Kopiert'); } catch (x) { msg('Kopieren hat der Browser nicht erlaubt'); } });
 
 // ---------- Rad anlegen und bearbeiten ----------
 let ed = null, isNew = false;
@@ -657,8 +676,8 @@ function resView(b, t) {
 // Ablauf
 function startTest(p) {
   const b = bike(), x = p.base && b.saves.find(y => y.id === p.base && fits(b, y)), s0 = { ...C.s }, s = x ? full(x.s, C.P, C.B) : { ...C.s }; if (x) for (const q of C.P) if (q.opts) s[q.id] = C.s[q.id];
-  const t = { id: uid(), name: p.name, track: p.track, laps: tv.n?.[p.id] || p.laps, steps: copyOf(p.steps), ref: p.ref, ...unitOf(b), t0: Date.now(), base: pick(s), runs: [], cur: { ph: 'set', from: pick(C.last ? C.ls : s0), rate: {} } };
-  if (!x) t.cur.from = pick(s0); mark(); b.ov = { ...pick(s) }; plus(b, 'tests', t); tsave(t);
+  const t = { id: uid(), name: p.name, track: p.track, laps: tv.n?.[p.id] || p.laps, steps: copyOf(p.steps), ref: p.ref, ...unitOf(b), t0: Date.now(), base: pick(s), runs: [], cur: { ph: 'set', from: pick(s0), rate: {} } };
+  mark(); b.ov = { ...pick(s) }; plus(b, 'tests', t); tsave(t);
 }
 const pick = s => Object.fromEntries(C.P.map(p => [p.id, s[p.id]]));
 function tsave(t) { t.upd = Date.now(); touch(); light(); }
@@ -697,6 +716,7 @@ $('v-tst').addEventListener('click', ev => {
 $('v-tst').addEventListener('input', ev => { const d = ev.target.dataset, v = ev.target.value, p = tv.p; if (d.tc) { const t = live(bike()); t.cur[d.tc] = v; t.upd = Date.now(); touch(); } else if (d.tp) p[d.tp] = v; });
 $('v-tst').addEventListener('change', ev => { const d = ev.target.dataset, v = ev.target.value, p = tv.p; if (d.tk) { p.steps[+d.tk] = v ? { k: v, d: p.steps[+d.tk]?.d || 1 } : {}; testView(); $('v-tst').querySelector(`[data-tk="${d.tk}"]`).focus({ preventScroll: true }); } else if (d.td) p.steps[+d.td].d = +v; });
 $('saves').addEventListener('click', ev => { const d = ev.target.closest('[data-t=res]')?.dataset; if (!d) return; tv = { v: 'res', id: d.id, b: bike().id }; show('tst'); });
+for (const b of S.bikes) if (!b.sample && auto(b, b.upd)) { if (!S.dirty.includes(b.id)) S.dirty.push(b.id); local(); } // noch nicht Eingetragenes aus älteren Fassungen
 if (live(bike())) S.ui.tab = 'tst';
 all_();
 }
